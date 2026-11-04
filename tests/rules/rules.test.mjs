@@ -81,6 +81,8 @@ await t(R, 'nome ospite oltre 100 caratteri', 'deny', () => addDoc(reqs(guest, '
 await t(R, 'artista mancante', 'deny', () => addDoc(reqs(guest, 'evA_open'), { title: 'T', guestName: '', played: false, createdAt: now }));
 await t(R, 'ospite legge la coda', 'ok', () => getDocs(reqs(guest, 'evA')));
 await t(R, 'DJ segna una richiesta come suonata', 'ok', () => updateDoc(doc(djA, 'events/evA/requests/rA'), { played: true }));
+await t(R, 'DJ B segna come suonata una richiesta di un evento di DJ A', 'deny', () => updateDoc(doc(djB, 'events/evA/requests/rA'), { played: true }));
+await t(R, 'DJ B elimina una richiesta di un evento di DJ A', 'deny', () => deleteDoc(doc(djB, 'events/evA/requests/rA')));
 await t(R, 'ospite modifica una richiesta', 'deny', () => updateDoc(doc(guest, 'events/evA/requests/rA'), { played: false }));
 await t(R, 'ospite elimina una richiesta', 'deny', () => deleteDoc(doc(guest, 'events/evA/requests/rA')));
 
@@ -91,6 +93,9 @@ await t(P, 'ospite propone con voti già alti', 'deny', () => addDoc(collection(
 await t(P, 'ospite vota +1', 'ok', () => updateDoc(doc(guest, 'events/evA/suggestions/s1'), { votes: increment(1) }));
 await t(P, 'ospite vota +5', 'deny', () => updateDoc(doc(guest, 'events/evA/suggestions/s1'), { votes: increment(5) }));
 await t(P, 'ospite cambia il testo di una proposta', 'deny', () => updateDoc(doc(guest, 'events/evA/suggestions/s1'), { text: 'Altro' }));
+await t(P, 'ospite elimina una proposta', 'deny', () => deleteDoc(doc(guest, 'events/evA/suggestions/s1')));
+await t(P, 'DJ B elimina una proposta di un evento di DJ A', 'deny', () => deleteDoc(doc(djB, 'events/evA/suggestions/s1')));
+await t(P, 'DJ A elimina una proposta del proprio evento', 'ok', () => deleteDoc(doc(djA, 'events/evA/suggestions/s1')));
 
 // ── Preventivi online (offers, pagina cliente) ──
 const O = 'Preventivi (offers)';

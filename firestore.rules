@@ -29,7 +29,9 @@ service cloud.firestore {
           && request.resource.data.guestName is string
           && request.resource.data.guestName.size() <= 100
           && eventOpen(eventId);
-        allow update, delete: if request.auth != null;
+        // Come le regole pubblicate: solo il DJ proprietario dell'evento modifica o elimina le richieste
+        allow update, delete: if request.auth != null
+          && get(/databases/$(database)/documents/events/$(eventId)).data.djUid == request.auth.uid;
       }
 
       match /suggestions/{suggId} {
@@ -41,6 +43,9 @@ service cloud.firestore {
           && (!('votes' in request.resource.data) || request.resource.data.votes == 0);
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
           && request.resource.data.votes == resource.data.votes + 1;
+        // Come le regole pubblicate: il DJ proprietario può eliminare le proposte
+        allow delete: if request.auth != null
+          && get(/databases/$(database)/documents/events/$(eventId)).data.djUid == request.auth.uid;
       }
     }
 
