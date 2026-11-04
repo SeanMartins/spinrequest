@@ -1157,6 +1157,10 @@ let reqListener = null;
 // ══════════════════════════════════════════
 const $ = id => document.getElementById(id);
 const t = key => T[lang]?.[key] || T['en'][key] || key;
+// Testi scritti dagli ospiti (titolo, artista, nome, proposte): sempre escapati prima di finire nell'HTML
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Link e immagini: solo https, già escapati per l'attributo
+const safeUrl = u => /^https:\/\//i.test(String(u || '').trim()) ? esc(String(u).trim()) : '';
 Object.assign(T.en, {
   closeRequests: 'Close requests',
   closeRequestsQ: 'Close requests for this event? Guests will no longer be able to send songs. You can reopen it from the event list.',
@@ -1868,17 +1872,17 @@ function renderRequests(reqs){
     const srcIcon = r.source==='spotify'?'🎵':r.source==='amazon'?'🎶':r.source==='youtube'?'▶️':'✏️';
     h+=`<div class="req-item ${r.played?'done':''}" id="req-${r.id}">
       <div class="req-thumb" style="background:${srcColor}22;border:1px solid ${srcColor}44">
-        ${r.thumb?`<img src="${r.thumb}" style="width:100%;height:100%;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">`:srcIcon}
+        ${safeUrl(r.thumb)?`<img src="${safeUrl(r.thumb)}" style="width:100%;height:100%;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">`:srcIcon}
       </div>
       <div class="req-info">
-        <div class="req-title">${r.title||'Unknown'}</div>
-        <div class="req-sub">${r.artist||''}${r.guestName?' · from '+r.guestName:''}</div>
-        ${r.tip?`<span class="badge badge-tip" style="margin-top:4px">€${r.tip} tip</span>`:''}
+        <div class="req-title">${esc(r.title||'Unknown')}</div>
+        <div class="req-sub">${esc(r.artist||'')}${r.guestName?' · from '+esc(r.guestName):''}</div>
+        ${r.tip?`<span class="badge badge-tip" style="margin-top:4px">€${esc(r.tip)} tip</span>`:''}
         ${!r.played?`<span class="badge badge-new" style="margin-top:4px">new</span>`:''}
       </div>
       <div class="req-actions">
-        ${!r.played?`<button class="btn btn-icon" onclick="playReq('${r.id}')" style="background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.3);font-size:16px">✅</button>`:``}
-        <button class="btn btn-icon" onclick="deleteReq('${r.id}')" style="background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2);font-size:14px">✕</button>
+        ${!r.played?`<button class="btn btn-icon" onclick="playReq(${esc(JSON.stringify(String(r.id)))})" style="background:rgba(34,197,94,.15);border-color:rgba(34,197,94,.3);font-size:16px">✅</button>`:``}
+        <button class="btn btn-icon" onclick="deleteReq(${esc(JSON.stringify(String(r.id)))})" style="background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.2);font-size:14px">✕</button>
       </div>
     </div>`;
   });
@@ -2434,7 +2438,7 @@ async function openEventDetail(id){
     if(tsEl)tsEl.innerHTML=topSongs.length
       ?topSongs.map(([s,c],i)=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;${i<topSongs.length-1?'border-bottom:1px solid var(--b)':''}">
           <div style="width:20px;text-align:center;font-size:12px;font-weight:700;color:var(--ac2)">${i+1}</div>
-          <div style="flex:1;font-size:13px">${s}</div>
+          <div style="flex:1;font-size:13px">${esc(s)}</div>
           <span style="font-size:11px;background:var(--acb);color:var(--ac2);padding:2px 8px;border-radius:10px">${c}x</span>
         </div>`).join('')
       :'<div class="empty">No requests yet</div>';
@@ -2656,17 +2660,17 @@ function renderAnalytics(reqs){
   if(tsEl)tsEl.innerHTML=topSongs.map((s,i)=>`
     <div style="display:flex;align-items:center;gap:10px;padding:9px 0;${i<topSongs.length-1?'border-bottom:1px solid var(--b)':''}">
       <div style="width:20px;text-align:center;font-size:12px;font-weight:700;color:var(--ac2);flex-shrink:0">${i+1}</div>
-      ${s.thumb?`<img src="${s.thumb}" width="36" height="36" style="border-radius:6px;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">`:'<div style="width:36px;height:36px;background:var(--bg3);border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px">🎵</div>'}
+      ${safeUrl(s.thumb)?`<img src="${safeUrl(s.thumb)}" width="36" height="36" style="border-radius:6px;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">`:'<div style="width:36px;height:36px;background:var(--bg3);border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px">🎵</div>'}
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.title}</div>
-        <div style="font-size:11px;color:var(--tx2)">${s.artist}</div>
+        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title)}</div>
+        <div style="font-size:11px;color:var(--tx2)">${esc(s.artist)}</div>
         <div style="height:4px;background:var(--bg3);border-radius:2px;margin-top:4px">
           <div style="height:4px;background:var(--ac);border-radius:2px;width:${Math.round(s.count/maxSongCount*100)}%"></div>
         </div>
       </div>
       <div style="text-align:right;flex-shrink:0">
-        <div style="font-size:13px;font-weight:700;color:var(--ac2)">${s.count}x</div>
-        ${s.tips>0?`<div style="font-size:10px;color:var(--am)">€${s.tips}</div>`:''}
+        <div style="font-size:13px;font-weight:700;color:var(--ac2)">${esc(s.count)}x</div>
+        ${s.tips>0?`<div style="font-size:10px;color:var(--am)">€${esc(s.tips)}</div>`:''}
       </div>
     </div>`).join('');
 
@@ -2732,10 +2736,10 @@ function renderAnalytics(reqs){
     <div style="display:flex;align-items:center;gap:10px;padding:9px 0;${i<tipSongs.length-1?'border-bottom:1px solid var(--b)':''}">
       <div style="font-size:20px;flex-shrink:0">${i===0?'🥇':i===1?'🥈':i===2?'🥉':'💰'}</div>
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.title}</div>
-        <div style="font-size:11px;color:var(--tx2)">${s.artist}</div>
+        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title)}</div>
+        <div style="font-size:11px;color:var(--tx2)">${esc(s.artist)}</div>
       </div>
-      <div style="font-size:15px;font-weight:700;color:var(--am)">€${s.tips}</div>
+      <div style="font-size:15px;font-weight:700;color:var(--am)">€${esc(s.tips)}</div>
     </div>`).join('')
   :'<div class="empty">No tips yet</div>';
 
@@ -2750,14 +2754,14 @@ function renderAnalytics(reqs){
   if(plEl)plEl.innerHTML=playlist.map((s,i)=>`
     <div style="display:flex;align-items:center;gap:10px;padding:9px 0;${i<playlist.length-1?'border-bottom:1px solid var(--b)':''}">
       <div style="width:22px;text-align:center;font-size:12px;font-weight:700;color:var(--tx3);flex-shrink:0">${i+1}</div>
-      ${s.thumb?`<img src="${s.thumb}" width="36" height="36" style="border-radius:6px;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">`:''}
+      ${safeUrl(s.thumb)?`<img src="${safeUrl(s.thumb)}" width="36" height="36" style="border-radius:6px;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">`:''}
       <div style="flex:1;min-width:0">
-        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.title}</div>
-        <div style="font-size:11px;color:var(--tx2)">${s.artist}</div>
+        <div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.title)}</div>
+        <div style="font-size:11px;color:var(--tx2)">${esc(s.artist)}</div>
       </div>
       <div style="display:flex;gap:4px;align-items:center;flex-shrink:0">
-        <span style="font-size:10px;background:var(--acb);color:var(--ac2);padding:2px 6px;border-radius:8px">${s.count}x</span>
-        ${s.tips>0?`<span style="font-size:10px;background:rgba(245,158,11,.15);color:var(--am);padding:2px 6px;border-radius:8px">€${s.tips}</span>`:''}
+        <span style="font-size:10px;background:var(--acb);color:var(--ac2);padding:2px 6px;border-radius:8px">${esc(s.count)}x</span>
+        ${s.tips>0?`<span style="font-size:10px;background:rgba(245,158,11,.15);color:var(--am);padding:2px 6px;border-radius:8px">€${esc(s.tips)}</span>`:''}
       </div>
     </div>`).join('');
 }
@@ -2886,14 +2890,14 @@ async function loadDjSuggestions() {
     el.innerHTML = suggs.map((s, i) => `
       <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg1);border:1px solid var(--b);border-radius:var(--rs);margin-bottom:8px">
         <div style="flex:1;min-width:0">
-          <div style="font-size:14px;font-weight:600">${s.text || ''}</div>
-          <div style="font-size:11px;color:var(--tx2);margin-top:2px">da ${s.guestName || 'Ospite'}</div>
+          <div style="font-size:14px;font-weight:600">${esc(s.text || '')}</div>
+          <div style="font-size:11px;color:var(--tx2);margin-top:2px">da ${esc(s.guestName || 'Ospite')}</div>
         </div>
         <div style="display:flex;flex-direction:column;align-items:center;gap:4px;flex-shrink:0">
-          <span style="font-size:16px;font-weight:700;color:var(--ac2)">${s.votes || 0}</span>
+          <span style="font-size:16px;font-weight:700;color:var(--ac2)">${esc(s.votes || 0)}</span>
           <span style="font-size:10px;color:var(--tx3)">voti</span>
         </div>
-        <button onclick="addToPlaylist('${s.text}')" class="btn btn-primary btn-sm" style="flex-shrink:0">+ Aggiungi</button>
+        <button onclick="addToPlaylist(${esc(JSON.stringify(String(s.text || '')))})" class="btn btn-primary btn-sm" style="flex-shrink:0">+ Aggiungi</button>
       </div>`).join('');
   } catch(e) { console.error(e); }
 }
@@ -2952,13 +2956,13 @@ function renderGuestSuggestions(suggs, eventId) {
   el.innerHTML = suggs.map(s => `
     <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg1);border:1px solid var(--b);border-radius:var(--rs);margin-bottom:8px">
       <div style="flex:1;min-width:0">
-        <div style="font-size:14px;font-weight:600">${s.text || ''}</div>
-        <div style="font-size:11px;color:var(--tx2);margin-top:2px">da ${s.guestName || 'Ospite'}</div>
+        <div style="font-size:14px;font-weight:600">${esc(s.text || '')}</div>
+        <div style="font-size:11px;color:var(--tx2);margin-top:2px">da ${esc(s.guestName || 'Ospite')}</div>
       </div>
-      <button onclick="voteSuggestion('${s.id}', '${eventId}')"
+      <button onclick="voteSuggestion(${esc(JSON.stringify(String(s.id)))}, ${esc(JSON.stringify(String(eventId)))})"
         style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 12px;border-radius:var(--rs);border:1px solid ${voted[s.id] ? 'var(--ac)' : 'var(--b)'};background:${voted[s.id] ? 'var(--acb)' : 'var(--bg2)'};cursor:pointer;flex-shrink:0">
         <span style="font-size:16px">${voted[s.id] ? '👍' : '🤍'}</span>
-        <span style="font-size:13px;font-weight:700;color:var(--ac2)">${s.votes || 0}</span>
+        <span style="font-size:13px;font-weight:700;color:var(--ac2)">${esc(s.votes || 0)}</span>
       </button>
     </div>`).join('');
 }

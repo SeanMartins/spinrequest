@@ -307,6 +307,9 @@ const GUEST_T={
   pt:{requestTitle:"Pedir uma música",songLbl:"Título",artistLbl:"Artista",nameLbl:"O teu nome (opcional)",tipTitle:"Deixar gorjeta",tipSub:"Opcional — via PayPal",skipTip:"Saltar",sendBtn:"🎵 Enviar pedido",writeLbl:"Escrever",shareLbl:"Partilha a tua experiência",successTitle:"Pedido enviado!",successSub:"O DJ vai ver agora",anotherBtn:"Enviar outro",nfTitle:"Evento não encontrado",nfSub:"Verifica o código",clTitle:"Pedidos fechados",clSub:"O DJ já não aceita pedidos para este evento"},
 };
 
+// Testi degli ospiti e dei risultati di ricerca: sempre escapati; link e immagini solo https
+function esc(s){return String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function safeUrl(u){u=String(u||'').trim();return /^https:\/\//i.test(u)?u:'';}
 function applyGuestLang(l){
   const t=GUEST_T[l]||GUEST_T.en;
   const s=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
@@ -432,12 +435,12 @@ function renderResults(tracks){
   window._searchTracks=tracks;
   el.innerHTML=tracks.map((t,i)=>
     '<div class="search-result" onclick="selectTrack('+i+')" id="result-'+i+'">'+
-      '<img src="'+(t.artworkUrl60||'')+'" class="search-result-thumb" width="44" height="44" onerror="this.style.display=\'none\'">'+
+      '<img src="'+esc(safeUrl(t.artworkUrl60))+'" class="search-result-thumb" width="44" height="44" onerror="this.style.display=\'none\'">'+
       '<div class="search-result-info">'+
-        '<div class="search-result-title">'+(t.trackName||'—')+'</div>'+
-        '<div class="search-result-artist">'+(t.artistName||'—')+(t.collectionName?' · '+t.collectionName:'')+'</div>'+
+        '<div class="search-result-title">'+esc(t.trackName||'—')+'</div>'+
+        '<div class="search-result-artist">'+esc(t.artistName||'—')+(t.collectionName?' · '+esc(t.collectionName):'')+'</div>'+
       '</div>'+
-      (t.previewUrl?'<button onclick="event.stopPropagation();playPreview(\''+t.previewUrl+'\',this)" style="background:none;border:none;color:var(--ac2);font-size:18px;cursor:pointer;flex-shrink:0;padding:4px">▶</button>':'')+
+      (safeUrl(t.previewUrl)?'<button onclick="event.stopPropagation();playPreview(window._searchTracks['+i+'].previewUrl,this)" style="background:none;border:none;color:var(--ac2);font-size:18px;cursor:pointer;flex-shrink:0;padding:4px">▶</button>':'')+
     '</div>'
   ).join('');
 }
@@ -586,7 +589,7 @@ function buildDjCard(djData){
   window._djData=djData;
   const av=$('dj-avatar-g');
   if(av){
-    if(djData.photo)av.innerHTML=`<img src="${djData.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentElement.textContent='DJ'">`;
+    if(safeUrl(djData.photo))av.innerHTML=`<img src="${esc(safeUrl(djData.photo))}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentElement.textContent='DJ'">`;
     else if(djData.djName)av.textContent=djData.djName.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
   }
   const bio=$('g-dj-bio');if(bio&&djData.bio){bio.textContent=djData.bio;bio.style.display='block';}
@@ -595,7 +598,7 @@ function buildDjCard(djData){
     $('dj-contacts').style.display='block';
     if(djData.phone){const e=$('c-phone');e.style.display='flex';e.href='tel:'+djData.phone;$('c-phone-val').textContent=djData.phone;}
     if(djData.email){const e=$('c-email');e.style.display='flex';e.href='mailto:'+djData.email;$('c-email-val').textContent=djData.email;}
-    if(djData.website){const e=$('c-web');e.style.display='flex';e.href=djData.website;$('c-web-val').textContent=djData.website.replace(/^https?:\/\//,'');}
+    if(safeUrl(djData.website)){const e=$('c-web');e.style.display='flex';e.href=safeUrl(djData.website);$('c-web-val').textContent=djData.website.replace(/^https?:\/\//,'');}
   }
   const container=$('social-btns');if(!container)return;
   let h='';
@@ -611,9 +614,9 @@ function buildDjCard(djData){
   const igHandle=cleanHandle(djData.instagram);
   const ttHandle=cleanHandle(djData.tiktok);
 
-  if(igHandle)h+=`<a href="https://instagram.com/${igHandle}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(225,48,108,.4);background:rgba(225,48,108,.1);font-size:12px;text-decoration:none;color:#E1306C"><span>📸</span> Follow</a>`;
-  if(ttHandle)h+=`<a href="https://tiktok.com/@${ttHandle}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(105,201,208,.4);background:rgba(105,201,208,.1);font-size:12px;text-decoration:none;color:#69C9D0"><span>🎵</span> Follow</a>`;
-  if(djData.soundcloud)h+=`<a href="${djData.soundcloud}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(255,85,0,.4);background:rgba(255,85,0,.1);font-size:12px;text-decoration:none;color:#ff5500"><span>☁️</span> Listen</a>`;
+  if(igHandle)h+=`<a href="https://instagram.com/${encodeURIComponent(igHandle)}" rel="noopener" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(225,48,108,.4);background:rgba(225,48,108,.1);font-size:12px;text-decoration:none;color:#E1306C"><span>📸</span> Follow</a>`;
+  if(ttHandle)h+=`<a href="https://tiktok.com/@${encodeURIComponent(ttHandle)}" rel="noopener" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(105,201,208,.4);background:rgba(105,201,208,.1);font-size:12px;text-decoration:none;color:#69C9D0"><span>🎵</span> Follow</a>`;
+  if(safeUrl(djData.soundcloud))h+=`<a href="${esc(safeUrl(djData.soundcloud))}" rel="noopener" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(255,85,0,.4);background:rgba(255,85,0,.1);font-size:12px;text-decoration:none;color:#ff5500"><span>☁️</span> Listen</a>`;
   if(hasCont)h+=`<button onclick="saveVCard()" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid var(--b2);background:rgba(255,255,255,.05);font-size:12px;cursor:pointer;color:var(--tx2)">💾 Save contact</button>`;
   container.innerHTML=h;
   buildShareBtns(djData);
@@ -748,13 +751,13 @@ function renderSuggestions(suggs) {
   el.innerHTML = suggs.map(s => `
     <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg1);border:1px solid var(--b);border-radius:var(--rs);margin-bottom:8px">
       <div style="flex:1;min-width:0">
-        <div style="font-size:14px;font-weight:600">${s.text||''}</div>
-        <div style="font-size:11px;color:var(--tx2);margin-top:2px">da ${s.guestName||'Ospite'}</div>
+        <div style="font-size:14px;font-weight:600">${esc(s.text||'')}</div>
+        <div style="font-size:11px;color:var(--tx2);margin-top:2px">da ${esc(s.guestName||'Ospite')}</div>
       </div>
-      <button onclick="voteSuggestion('${s.id}')"
+      <button onclick="voteSuggestion(${esc(JSON.stringify(String(s.id)))})"
         style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 12px;border-radius:var(--rs);border:1px solid ${voted[s.id]?'var(--ac)':'var(--b)'};background:${voted[s.id]?'var(--acb)':'var(--bg2)'};cursor:pointer;flex-shrink:0">
         <span style="font-size:16px">${voted[s.id]?'👍':'🤍'}</span>
-        <span style="font-size:13px;font-weight:700;color:var(--ac2)">${s.votes||0}</span>
+        <span style="font-size:13px;font-weight:700;color:var(--ac2)">${esc(s.votes||0)}</span>
       </button>
     </div>`).join('');
 }
