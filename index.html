@@ -304,9 +304,11 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
             <div style="flex:1;min-width:0">
               <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:2px" id="live-banner-name">Evento live</div>
               <div style="font-size:12px;color:var(--gn)">🟢 In corso — tocca per gestire la coda</div>
+              <div style="font-size:11px;color:var(--tx2);margin-top:2px" id="live-banner-until"></div>
             </div>
             <div style="color:var(--ac2);font-size:20px">›</div>
           </button>
+          <button class="btn btn-ghost btn-sm" onclick="closeLive()" id="btn-close-live" style="margin-top:8px;width:100%">⏻ <span id="btn-close-live-lbl">Chiudi le richieste</span></button>
         </div>
 
         <!-- Upcoming events -->
@@ -368,6 +370,7 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
       <div style="display:flex;gap:6px">
         <button class="btn btn-ghost btn-sm" onclick="goScreen('s-qr')" id="btn-show-qr">📱 QR</button>
         <button class="btn btn-ghost btn-sm" onclick="goScreen('s-analytics');loadAnalytics()" id="btn-analytics">📊</button>
+        <button class="btn btn-ghost btn-sm" onclick="closeLive()" id="btn-close-event" title="Chiudi le richieste" aria-label="Chiudi le richieste">⏻</button>
       </div>
     </div>
 
@@ -1154,6 +1157,56 @@ let reqListener = null;
 // ══════════════════════════════════════════
 const $ = id => document.getElementById(id);
 const t = key => T[lang]?.[key] || T['en'][key] || key;
+Object.assign(T.en, {
+  closeRequests: 'Close requests',
+  closeRequestsQ: 'Close requests for this event? Guests will no longer be able to send songs. You can reopen it from the event list.',
+  requestsClosed: 'Requests closed',
+  openUntil: 'Requests open until {when}',
+  autoClosed: '"{name}" has ended: requests closed',
+});
+Object.assign(T.it, {
+  closeRequests: 'Chiudi le richieste',
+  closeRequestsQ: 'Chiudere le richieste di questo evento? Gli ospiti non potranno più inviare brani. Puoi riaprirlo dall\'elenco degli eventi.',
+  requestsClosed: 'Richieste chiuse',
+  openUntil: 'Richieste aperte fino a {when}',
+  autoClosed: '"{name}" è terminato: richieste chiuse',
+});
+const tf = (key, vars) => t(key).replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars) ? vars[k] : m);
+
+// ── Finestra delle richieste di un evento ──
+// Un evento accetta richieste fino alle 06:00 del giorno dopo la sua data (ora locale),
+// così le serate che passano la mezzanotte restano aperte. "closesAt" (Timestamp) è la
+// scadenza salvata nell'evento: le regole Firestore rifiutano le richieste arrivate dopo.
+const CLOSE_HOUR = 6;
+function toDateVal(v){
+  if(!v) return null;
+  if(typeof v.toDate === 'function') return v.toDate();
+  if(typeof v.seconds === 'number') return new Date(v.seconds * 1000);
+  const d = new Date(v); return isNaN(d) ? null : d;
+}
+function closesAtForDate(dateStr){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
+  if(!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1, CLOSE_HOUR, 0, 0, 0);
+}
+// Evento avviato adesso: la più lontana tra la scadenza della sua data e le prossime 06:00
+// che distano almeno 2 ore (un evento vecchio riaperto resta aperto per la serata in corso).
+function closesAtForStart(dateStr, now){
+  const n = now || new Date();
+  const next = new Date(n.getFullYear(), n.getMonth(), n.getDate(), CLOSE_HOUR, 0, 0, 0);
+  while(next.getTime() - n.getTime() < 2 * 3600 * 1000) next.setDate(next.getDate() + 1);
+  const byDate = closesAtForDate(dateStr);
+  return byDate && byDate > next ? byDate : next;
+}
+function eventClosesAt(ev){ return ev ? (toDateVal(ev.closesAt) || closesAtForDate(ev.date)) : null; }
+function eventExpired(ev, now){ const c = eventClosesAt(ev); return !!c && (now || new Date()).getTime() >= c.getTime(); }
+function openUntilLabel(ev){
+  const c = eventClosesAt(ev); if(!c) return '';
+  const loc = lang === 'it' ? 'it-IT' : lang;
+  const when = c.toLocaleDateString(loc, {weekday:'short', day:'numeric', month:'short'}) + ', ' + c.toLocaleTimeString(loc, {hour:'2-digit', minute:'2-digit'});
+  return tf('openUntil', {when});
+}
+const closesAtTs = d => firebase.firestore.Timestamp.fromDate(d);
 
 function toast(msg, dur=2500){
   const el=$('toast');
@@ -1651,9 +1704,16 @@ async function creaEvento(){
       playlistPlatform: collabOn ? (selectedPlatform||'') : '',
       playlistLink: collabOn ? ($('evPlaylistLink').value.trim()||'') : '',
       createdAt: new Date().toISOString(),
-      active: true
+      active: true,
+      closesAt: closesAtTs(closesAtForStart(date))
     };
-    const ref = await DB.collection('events').add(eventData);
+    // Un solo evento live: gli altri eventi attivi del DJ si spengono nella stessa scrittura
+    const others = await DB.collection('events').where('djUid','==',currentUser.uid).where('active','==',true).get();
+    const ref = DB.collection('events').doc();
+    const batch = DB.batch();
+    others.docs.forEach(d => batch.update(d.ref, {active:false}));
+    batch.set(ref, eventData);
+    await batch.commit();
     currentEvent = {id: ref.id, ...eventData};
     toast(t('toastEventCreated'));
     updateDjHomeWithEvent();
@@ -1673,19 +1733,84 @@ async function creaEvento(){
 async function loadActiveEvent(){
   if(!DB||!currentUser)return;
   try{
-    // Rimosso orderBy per evitare errore indice Firestore
+    // Tutti gli eventi attivi del DJ: quelli scaduti (06:00 del giorno dopo) si spengono,
+    // e se ne restano più d'uno resta live solo il più recente.
     const snap = await DB.collection('events')
       .where('djUid','==',currentUser.uid)
       .where('active','==',true)
-      .limit(1)
       .get();
-    if(!snap.empty){
-      currentEvent = {id:snap.docs[0].id,...snap.docs[0].data()};
+    const now = new Date();
+    const attivi = snap.docs.map(d => ({id:d.id, ...d.data()}));
+    const scaduti = attivi.filter(e => eventExpired(e, now));
+    const aperti = attivi.filter(e => !eventExpired(e, now)).sort((a,b) => (b.createdAt||'').localeCompare(a.createdAt||''));
+    const live = aperti[0] || null;
+    const daSpegnere = scaduti.concat(aperti.slice(1));
+    const batch = DB.batch();
+    let scritture = 0;
+    daSpegnere.forEach(e => { batch.update(DB.collection('events').doc(e.id), {active:false}); scritture++; });
+    // Evento live creato prima di questa versione: si salva la sua scadenza
+    if(live && !live.closesAt){ live.closesAt = closesAtTs(eventClosesAt(live)); batch.update(DB.collection('events').doc(live.id), {closesAt: live.closesAt}); scritture++; }
+    if(scritture) await batch.commit();
+    if(scaduti.length) toast(tf('autoClosed', {name: scaduti.length === 1 ? (scaduti[0].name || '') : scaduti.map(e => e.name).join(', ')}), 4000);
+    if(live){
+      currentEvent = live;
       updateDjHomeWithEvent();
       listenRequests();
     }
   }catch(e){console.error('loadActiveEvent:',e);}
 }
+
+// Attiva un evento e spegne tutti gli altri eventi attivi del DJ, in un'unica scrittura.
+// Riaprire un evento vecchio lo lascia aperto fino alle prossime 06:00.
+async function setActiveEvent(ev){
+  const others = await DB.collection('events').where('djUid','==',currentUser.uid).where('active','==',true).get();
+  const closesAt = closesAtTs(closesAtForStart(ev.date));
+  const batch = DB.batch();
+  others.docs.filter(d => d.id !== ev.id).forEach(d => batch.update(d.ref, {active:false}));
+  batch.update(DB.collection('events').doc(ev.id), {active:true, archived:false, closesAt});
+  await batch.commit();
+  return {...ev, active:true, archived:false, closesAt};
+}
+
+// Nessun evento live: ferma l'ascolto delle richieste e nasconde il banner
+function clearLive(){
+  currentEvent = null;
+  if(reqListener){reqListener();reqListener=null;}
+  const liveBanner = $('home-live-banner');
+  if(liveBanner) liveBanner.style.display = 'none';
+  setText('dj-event-hdr', t('djEventHdr'));
+}
+
+// Pulsante "Chiudi le richieste" (coda live e home)
+let _closingLive = false;
+async function closeLive(){
+  if(!currentEvent || !DB || _closingLive) return;
+  if(!confirm(t('closeRequestsQ'))) return;
+  _closingLive = true;
+  try{
+    await DB.collection('events').doc(currentEvent.id).update({active:false});
+    clearLive();
+    toast(t('requestsClosed'));
+    goScreen('s-dj-home');
+    if(typeof loadHomeEvents === 'function') loadHomeEvents();
+  }catch(e){ toast('Error: '+e.message); }
+  finally{ _closingLive = false; }
+}
+
+// Ogni minuto: alle 06:00 del giorno dopo l'evento si chiude anche con l'app aperta
+let _autoClosing = false;
+setInterval(async () => {
+  if(!DB || !currentUser || !currentEvent || _autoClosing || !eventExpired(currentEvent)) return;
+  _autoClosing = true;
+  const ev = currentEvent;
+  try{
+    await DB.collection('events').doc(ev.id).update({active:false});
+    clearLive();
+    toast(tf('autoClosed', {name: ev.name || ''}), 4000);
+    if($('s-event-queue') && $('s-event-queue').classList.contains('on')) goScreen('s-dj-home');
+  }catch(e){ console.error('auto-close:', e); }
+  finally{ _autoClosing = false; }
+}, 60 * 1000);
 
 function updateDjHomeWithEvent(){
   if(!currentEvent)return;
@@ -1693,6 +1818,8 @@ function updateDjHomeWithEvent(){
   const liveBanner = $('home-live-banner');
   if(liveBanner) liveBanner.style.display='block';
   setText('live-banner-name', currentEvent.name);
+  setText('live-banner-until', openUntilLabel(currentEvent));
+  setText('btn-close-live-lbl', t('closeRequests'));
   setText('qr-event-name', currentEvent.name);
   const url = `${location.origin}${location.pathname}?e=${currentEvent.code}`;
   generateQR(url);
@@ -1935,6 +2062,12 @@ function loadHomeEvents() {
     .onSnapshot(snap => {
       homeAllEvents = snap.docs.map(d => ({id:d.id,...d.data()}));
       homeAllEvents.sort((a,b) => (b.date||'').localeCompare(a.date||''));
+      // Evento live chiuso da un altro dispositivo: la home si allinea
+      if (currentEvent) {
+        const ora = homeAllEvents.find(e => e.id === currentEvent.id);
+        if (!ora || !ora.active) clearLive();
+        else currentEvent = {...currentEvent, ...ora};
+      }
       renderHomeList();
       renderHomeCalendar();
       // Show live banner if there's an active event
@@ -2092,23 +2225,22 @@ async function openEventQueue(eventId) {
   const ev = homeAllEvents.find(e => e.id === eventId);
   if (!ev) return;
 
-  // Set as current event if not already
-  if (!currentEvent || currentEvent.id !== eventId) {
-    currentEvent = ev;
-    // Activate if not active
-    if (!ev.active && DB) {
-      try {
-        if (currentEvent) await DB.collection('events').doc(currentEvent.id).update({active:false});
-        await DB.collection('events').doc(eventId).update({active:true});
-        currentEvent = {...ev, active:true};
-      } catch(e) { console.error(e); }
+  // Set as current event if not already. Prima "currentEvent" veniva sostituito prima di
+  // spegnere il vecchio: si spegneva l'evento appena aperto e il vecchio restava attivo.
+  if (!currentEvent || currentEvent.id !== eventId || !ev.active || eventExpired(ev)) {
+    let aperto = ev;
+    if ((!ev.active || eventExpired(ev)) && DB) {
+      try { aperto = await setActiveEvent(ev); }
+      catch(e) { console.error(e); toast('Error: '+e.message); return; }
     }
+    currentEvent = aperto;
+    updateDjHomeWithEvent();
     listenRequests();
   }
 
   // Update queue screen header
   setText('queue-event-name', ev.name || 'Evento');
-  const meta = [ev.date ? new Date(ev.date+'T12:00:00').toLocaleDateString('it',{day:'numeric',month:'long',year:'numeric'}) : '', eventTime(ev), ev.venue].filter(Boolean).join(' · ');
+  const meta = [ev.date ? new Date(ev.date+'T12:00:00').toLocaleDateString('it',{day:'numeric',month:'long',year:'numeric'}) : '', eventTime(ev), ev.venue, openUntilLabel(currentEvent)].filter(Boolean).join(' · ');
   setText('queue-event-meta', meta);
 
   // Update QR
@@ -2352,10 +2484,8 @@ async function renderEventBooking(ev){
 async function evActivate(){
   if(!currentEventDetail||!DB)return;
   try{
-    // Deactivate current
-    if(currentEvent){await DB.collection('events').doc(currentEvent.id).update({active:false});}
-    await DB.collection('events').doc(currentEventDetail.id).update({active:true});
-    currentEvent={...currentEventDetail,active:true};
+    // Un solo evento live: gli altri si spengono nella stessa scrittura
+    currentEvent=await setActiveEvent(currentEventDetail);
     updateDjHomeWithEvent();
     listenRequests();
     toast('✅ Event activated!');
@@ -2368,6 +2498,7 @@ async function evArchive(){
   if(!confirm('Archive this event?'))return;
   try{
     await DB.collection('events').doc(currentEventDetail.id).update({active:false,archived:true});
+    if(currentEvent&&currentEvent.id===currentEventDetail.id) clearLive();
     toast('Event archived');
     loadEvents();
     goScreen('s-events');

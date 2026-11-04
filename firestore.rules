@@ -2,6 +2,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Un evento accetta richieste se è attivo e, quando ha una scadenza ("closesAt": le 06:00
+    // del giorno dopo la sua data), solo prima di quell'ora. Aggiunto il 2026-11-04.
+    function eventOpen(eventId) {
+      let ev = get(/databases/$(database)/documents/events/$(eventId)).data;
+      return ev.get('active', false) == true
+        && (!('closesAt' in ev) || request.time < ev.closesAt);
+    }
+
     match /djs/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
@@ -19,7 +27,8 @@ service cloud.firestore {
           && request.resource.data.artist is string
           && request.resource.data.artist.size() <= 200
           && request.resource.data.guestName is string
-          && request.resource.data.guestName.size() <= 100;
+          && request.resource.data.guestName.size() <= 100
+          && eventOpen(eventId);
         allow update, delete: if request.auth != null;
       }
 

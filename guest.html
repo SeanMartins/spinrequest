@@ -100,6 +100,15 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
     </div>
   </div>
 
+  <!-- Richieste chiuse: il DJ ha chiuso l'evento oppure sono passate le 06:00 del giorno dopo -->
+  <div id="closed" style="display:none;flex:1;align-items:center;justify-content:center;padding:32px;text-align:center">
+    <div>
+      <div style="font-size:48px;margin-bottom:16px">🌙</div>
+      <div style="font-size:18px;font-weight:600;margin-bottom:8px" id="cl-title">Requests closed</div>
+      <div style="font-size:14px;color:var(--tx2)" id="cl-sub">The DJ is no longer taking requests for this event</div>
+    </div>
+  </div>
+
   <!-- Main guest UI -->
   <div id="main" style="display:none;padding:20px 16px;padding-bottom:calc(var(--sb)+24px)">
 
@@ -290,12 +299,12 @@ function toast(msg,dur=2500){const el=$('toast');el.textContent=msg;el.classList
 
 // ── LANG ──
 const GUEST_T={
-  en:{requestTitle:"Request a song",songLbl:"Song title",artistLbl:"Artist",nameLbl:"Your name (optional)",tipTitle:"Leave a tip",tipSub:"Optional — via PayPal",skipTip:"Skip",sendBtn:"🎵 Send request",writeLbl:"Write",shareLbl:"Share your experience",successTitle:"Request sent!",successSub:"The DJ will see it now",anotherBtn:"Send another",nfTitle:"Event not found",nfSub:"Check the code and try again"},
-  it:{requestTitle:"Richiedi un brano",songLbl:"Titolo canzone",artistLbl:"Artista",nameLbl:"Il tuo nome (opzionale)",tipTitle:"Lascia un contributo",tipSub:"Facoltativo — via PayPal",skipTip:"Salta",sendBtn:"🎵 Invia richiesta",writeLbl:"Scrivi",shareLbl:"Condividi la tua serata",successTitle:"Richiesta inviata!",successSub:"Il DJ la vedrà subito",anotherBtn:"Invia un'altra",nfTitle:"Evento non trovato",nfSub:"Controlla il codice e riprova"},
-  fr:{requestTitle:"Demander une chanson",songLbl:"Titre",artistLbl:"Artiste",nameLbl:"Votre nom (optionnel)",tipTitle:"Laisser un pourboire",tipSub:"Optionnel — via PayPal",skipTip:"Passer",sendBtn:"🎵 Envoyer",writeLbl:"Écrire",shareLbl:"Partagez votre soirée",successTitle:"Demande envoyée!",successSub:"Le DJ va la voir",anotherBtn:"Envoyer une autre",nfTitle:"Événement introuvable",nfSub:"Vérifiez le code"},
-  de:{requestTitle:"Song anfragen",songLbl:"Titel",artistLbl:"Künstler",nameLbl:"Dein Name (optional)",tipTitle:"Trinkgeld geben",tipSub:"Optional — via PayPal",skipTip:"Überspringen",sendBtn:"🎵 Senden",writeLbl:"Schreiben",shareLbl:"Erlebnis teilen",successTitle:"Anfrage gesendet!",successSub:"Der DJ sieht es jetzt",anotherBtn:"Noch eine senden",nfTitle:"Event nicht gefunden",nfSub:"Code prüfen"},
-  es:{requestTitle:"Pedir una canción",songLbl:"Título",artistLbl:"Artista",nameLbl:"Tu nombre (opcional)",tipTitle:"Dejar propina",tipSub:"Opcional — via PayPal",skipTip:"Omitir",sendBtn:"🎵 Enviar",writeLbl:"Escribir",shareLbl:"Comparte tu experiencia",successTitle:"¡Solicitud enviada!",successSub:"El DJ la verá ahora",anotherBtn:"Enviar otra",nfTitle:"Evento no encontrado",nfSub:"Comprueba el código"},
-  pt:{requestTitle:"Pedir uma música",songLbl:"Título",artistLbl:"Artista",nameLbl:"O teu nome (opcional)",tipTitle:"Deixar gorjeta",tipSub:"Opcional — via PayPal",skipTip:"Saltar",sendBtn:"🎵 Enviar pedido",writeLbl:"Escrever",shareLbl:"Partilha a tua experiência",successTitle:"Pedido enviado!",successSub:"O DJ vai ver agora",anotherBtn:"Enviar outro",nfTitle:"Evento não encontrado",nfSub:"Verifica o código"},
+  en:{requestTitle:"Request a song",songLbl:"Song title",artistLbl:"Artist",nameLbl:"Your name (optional)",tipTitle:"Leave a tip",tipSub:"Optional — via PayPal",skipTip:"Skip",sendBtn:"🎵 Send request",writeLbl:"Write",shareLbl:"Share your experience",successTitle:"Request sent!",successSub:"The DJ will see it now",anotherBtn:"Send another",nfTitle:"Event not found",nfSub:"Check the code and try again",clTitle:"Requests closed",clSub:"The DJ is no longer taking requests for this event"},
+  it:{requestTitle:"Richiedi un brano",songLbl:"Titolo canzone",artistLbl:"Artista",nameLbl:"Il tuo nome (opzionale)",tipTitle:"Lascia un contributo",tipSub:"Facoltativo — via PayPal",skipTip:"Salta",sendBtn:"🎵 Invia richiesta",writeLbl:"Scrivi",shareLbl:"Condividi la tua serata",successTitle:"Richiesta inviata!",successSub:"Il DJ la vedrà subito",anotherBtn:"Invia un'altra",nfTitle:"Evento non trovato",nfSub:"Controlla il codice e riprova",clTitle:"Richieste chiuse",clSub:"Il DJ non accetta più richieste per questo evento"},
+  fr:{requestTitle:"Demander une chanson",songLbl:"Titre",artistLbl:"Artiste",nameLbl:"Votre nom (optionnel)",tipTitle:"Laisser un pourboire",tipSub:"Optionnel — via PayPal",skipTip:"Passer",sendBtn:"🎵 Envoyer",writeLbl:"Écrire",shareLbl:"Partagez votre soirée",successTitle:"Demande envoyée!",successSub:"Le DJ va la voir",anotherBtn:"Envoyer une autre",nfTitle:"Événement introuvable",nfSub:"Vérifiez le code",clTitle:"Demandes fermées",clSub:"Le DJ n'accepte plus de demandes pour cet événement"},
+  de:{requestTitle:"Song anfragen",songLbl:"Titel",artistLbl:"Künstler",nameLbl:"Dein Name (optional)",tipTitle:"Trinkgeld geben",tipSub:"Optional — via PayPal",skipTip:"Überspringen",sendBtn:"🎵 Senden",writeLbl:"Schreiben",shareLbl:"Erlebnis teilen",successTitle:"Anfrage gesendet!",successSub:"Der DJ sieht es jetzt",anotherBtn:"Noch eine senden",nfTitle:"Event nicht gefunden",nfSub:"Code prüfen",clTitle:"Anfragen geschlossen",clSub:"Der DJ nimmt für dieses Event keine Anfragen mehr an"},
+  es:{requestTitle:"Pedir una canción",songLbl:"Título",artistLbl:"Artista",nameLbl:"Tu nombre (opcional)",tipTitle:"Dejar propina",tipSub:"Opcional — via PayPal",skipTip:"Omitir",sendBtn:"🎵 Enviar",writeLbl:"Escribir",shareLbl:"Comparte tu experiencia",successTitle:"¡Solicitud enviada!",successSub:"El DJ la verá ahora",anotherBtn:"Enviar otra",nfTitle:"Evento no encontrado",nfSub:"Comprueba el código",clTitle:"Solicitudes cerradas",clSub:"El DJ ya no acepta solicitudes para este evento"},
+  pt:{requestTitle:"Pedir uma música",songLbl:"Título",artistLbl:"Artista",nameLbl:"O teu nome (opcional)",tipTitle:"Deixar gorjeta",tipSub:"Opcional — via PayPal",skipTip:"Saltar",sendBtn:"🎵 Enviar pedido",writeLbl:"Escrever",shareLbl:"Partilha a tua experiência",successTitle:"Pedido enviado!",successSub:"O DJ vai ver agora",anotherBtn:"Enviar outro",nfTitle:"Evento não encontrado",nfSub:"Verifica o código",clTitle:"Pedidos fechados",clSub:"O DJ já não aceita pedidos para este evento"},
 };
 
 function applyGuestLang(l){
@@ -316,6 +325,54 @@ function applyGuestLang(l){
   s('s-another',t.anotherBtn);
   s('nf-title',t.nfTitle);
   s('nf-sub',t.nfSub);
+  s('cl-title',t.clTitle);
+  s('cl-sub',t.clSub);
+}
+
+// ── Chiusura delle richieste ──
+// Un evento accetta richieste finché è attivo e fino a "closesAt" (le 06:00 del giorno dopo
+// la sua data); senza "closesAt" vale la data dell'evento. Le regole Firestore rifiutano
+// comunque le richieste in ritardo: qui la pagina lo mostra subito agli ospiti.
+function toDateVal(v){
+  if(!v) return null;
+  if(typeof v.toDate === 'function') return v.toDate();
+  if(typeof v.seconds === 'number') return new Date(v.seconds * 1000);
+  const d = new Date(v); return isNaN(d) ? null : d;
+}
+function eventClosesAt(ev){
+  if(!ev) return null;
+  const c = toDateVal(ev.closesAt); if(c) return c;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(ev.date || '');
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1, 6, 0, 0, 0) : null;
+}
+function eventChiuso(ev){
+  if(!ev || !ev.active || ev.archived) return true;
+  const c = eventClosesAt(ev);
+  return !!c && Date.now() >= c.getTime();
+}
+let _unwatchEvent = null, _closedTimer = null;
+function mostraChiuso(){
+  if(_unwatchEvent){ _unwatchEvent(); _unwatchEvent = null; }
+  clearInterval(_closedTimer);
+  // Chi ha appena inviato vede ancora la conferma; tutti gli altri la pagina "Richieste chiuse"
+  if($('success') && $('success').style.display === 'flex') return;
+  $('loading').style.display='none';
+  $('main').style.display='none';
+  if(typeof hidePlaylistModal === 'function') try{ hidePlaylistModal(); }catch(e){}
+  $('closed').style.display='flex';
+}
+function controllaChiusura(){
+  if(eventChiuso(currentEvent)){ mostraChiuso(); return true; }
+  return false;
+}
+function osservaEvento(){
+  if(_unwatchEvent) _unwatchEvent();
+  _unwatchEvent = DB.collection('events').doc(currentEvent.id).onSnapshot(d => {
+    currentEvent = d.exists ? {id:d.id, ...d.data()} : null;
+    controllaChiusura();
+  }, () => {});
+  clearInterval(_closedTimer);
+  _closedTimer = setInterval(controllaChiusura, 60 * 1000);
 }
 
 // ── SEARCH ──
@@ -488,6 +545,7 @@ async function sendRequest(){
 
   if(!title){toast('Please enter or select a song');return;}
   if(!DB||!currentEvent){toast('Not connected');return;}
+  if(controllaChiusura()) return;
 
   const btn=$('g-send-btn');
   if(btn){btn.textContent='Sending...';btn.disabled=true;}
@@ -520,6 +578,7 @@ function resetForm(){
   if($('customTip'))$('customTip').value='';
   selectedTip=0;
   $('success').style.display='none';
+  if(controllaChiusura())return;
   $('main').style.display='block';
 }
 
@@ -606,9 +665,12 @@ async function boot(){
   try{
     firebase.initializeApp(FIREBASE_CONFIG);
     DB=firebase.firestore();
-    const snap=await DB.collection('events').where('code','==',code).where('active','==',true).limit(1).get();
+    const snap=await DB.collection('events').where('code','==',code).limit(10).get();
     if(snap.empty){$('loading').style.display='none';$('notfound').style.display='flex';return;}
-    currentEvent={id:snap.docs[0].id,...snap.docs[0].data()};
+    // Se più eventi hanno lo stesso codice, vale quello attivo (o il più recente)
+    const evs=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.active?1:0)-(a.active?1:0)||(b.createdAt||'').localeCompare(a.createdAt||''));
+    currentEvent=evs[0];
+    if(eventChiuso(currentEvent)){mostraChiuso();return;}
 
     // Load DJ profile
     const djDoc=await DB.collection('djs').doc(currentEvent.djUid).get();
@@ -631,6 +693,7 @@ async function boot(){
 
     $('loading').style.display='none';
     $('main').style.display='block';
+    osservaEvento();
   }catch(e){
     console.error(e);
     $('loading').style.display='none';

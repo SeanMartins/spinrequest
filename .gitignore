@@ -1,0 +1,24 @@
+# Credenziali e variabili d'ambiente
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+serviceAccount*.json
+*-firebase-adminsdk-*.json
+.firebaserc.local
+
+# Vercel / Firebase locali
+.vercel
+.firebase/
+firebase-debug.log
+firestore-debug.log
+
+# Dipendenze e build
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
