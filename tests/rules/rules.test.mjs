@@ -67,6 +67,8 @@ await t(E, 'DJ A riapre il proprio evento con una nuova scadenza', 'ok', () => u
 await t(E, 'DJ B spegne un evento di DJ A', 'deny', () => updateDoc(doc(djB, 'events/evA'), { active: false }));
 await t(E, 'ospite spegne un evento', 'deny', () => updateDoc(doc(guest, 'events/evA'), { active: false }));
 await t(E, 'DJ B elimina un evento di DJ A', 'deny', () => deleteDoc(doc(djB, 'events/evA_off')));
+await t(E, 'DJ B crea un evento intestato a DJ A', 'deny', () => setDoc(doc(djB, 'events/evFinto'), { djUid: 'djA', name: 'Finto', code: 'FAKE11', active: true }));
+await t(E, 'DJ A passa il proprio evento a DJ B', 'deny', () => updateDoc(doc(djA, 'events/evA_off'), { djUid: 'djB' }));
 
 // ── Richieste degli ospiti (con la scadenza "closesAt") ──
 const R = 'Richieste';
@@ -79,6 +81,12 @@ await t(R, 'ospite invia una richiesta a un evento inesistente', 'deny', () => a
 await t(R, 'titolo oltre 200 caratteri', 'deny', () => addDoc(reqs(guest, 'evA_open'), req({ title: 'x'.repeat(201) })));
 await t(R, 'nome ospite oltre 100 caratteri', 'deny', () => addDoc(reqs(guest, 'evA_open'), req({ guestName: 'x'.repeat(101) })));
 await t(R, 'artista mancante', 'deny', () => addDoc(reqs(guest, 'evA_open'), { title: 'T', guestName: '', played: false, createdAt: now }));
+await t(R, 'richiesta completa della pagina ospiti (con mancia)', 'ok', () => addDoc(reqs(guest, 'evA_open'), req({ album: 'Album', thumb: 'https://is1.mzstatic.com/a.jpg', source: 'spotify', tip: 5 })));
+await t(R, 'titolo vuoto', 'deny', () => addDoc(reqs(guest, 'evA_open'), req({ title: '' })));
+await t(R, 'richiesta già segnata come suonata', 'deny', () => addDoc(reqs(guest, 'evA_open'), req({ played: true })));
+await t(R, 'campo non previsto', 'deny', () => addDoc(reqs(guest, 'evA_open'), req({ priority: 1 })));
+await t(R, 'mancia oltre 500', 'deny', () => addDoc(reqs(guest, 'evA_open'), req({ tip: 501 })));
+await t(R, 'mancia negativa', 'deny', () => addDoc(reqs(guest, 'evA_open'), req({ tip: -1 })));
 await t(R, 'ospite legge la coda', 'ok', () => getDocs(reqs(guest, 'evA')));
 await t(R, 'DJ segna una richiesta come suonata', 'ok', () => updateDoc(doc(djA, 'events/evA/requests/rA'), { played: true }));
 await t(R, 'DJ B segna come suonata una richiesta di un evento di DJ A', 'deny', () => updateDoc(doc(djB, 'events/evA/requests/rA'), { played: true }));
@@ -89,6 +97,7 @@ await t(R, 'ospite elimina una richiesta', 'deny', () => deleteDoc(doc(guest, 'e
 // ── Proposte per la playlist ──
 const P = 'Proposte playlist';
 await t(P, 'ospite propone un brano', 'ok', () => addDoc(collection(guest, 'events/evA/suggestions'), { text: 'Brano', guestName: 'Sara', votes: 0, createdAt: now }));
+await t(P, 'ospite propone un testo vuoto', 'deny', () => addDoc(collection(guest, 'events/evA/suggestions'), { text: '', guestName: 'Sara', votes: 0, createdAt: now }));
 await t(P, 'ospite propone con voti già alti', 'deny', () => addDoc(collection(guest, 'events/evA/suggestions'), { text: 'Brano', guestName: 'Sara', votes: 50, createdAt: now }));
 await t(P, 'ospite vota +1', 'ok', () => updateDoc(doc(guest, 'events/evA/suggestions/s1'), { votes: increment(1) }));
 await t(P, 'ospite vota +5', 'deny', () => updateDoc(doc(guest, 'events/evA/suggestions/s1'), { votes: increment(5) }));

@@ -554,12 +554,13 @@ async function sendRequest(){
   if(btn){btn.textContent='Sending...';btn.disabled=true;}
 
   const customTip=parseFloat($('customTip')?.value||0)||0;
-  const tip=customTip||selectedTip||0;
+  // Le regole accettano una mancia da 0 a 500 €: fuori da questo intervallo la richiesta verrebbe rifiutata
+  const tip=Math.min(500,Math.max(0,customTip||selectedTip||0));
 
   try{
     await DB.collection('events').doc(currentEvent.id).collection('requests').add({
-      title,artist,album,thumb,
-      guestName:$('guestName')?.value.trim()||'',
+      title:title.slice(0,200),artist:artist.slice(0,200),album:album.slice(0,300),thumb:thumb.slice(0,500),
+      guestName:($('guestName')?.value.trim()||'').slice(0,100),
       source:currentSrc,
       tip,
       played:false,
