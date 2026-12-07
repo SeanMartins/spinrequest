@@ -1,0 +1,20 @@
+// Regole Firebase Storage di SpinRequest.
+// ATTENZIONE: non ancora pubblicate. Vanno pubblicate insieme a firestore.rules e alle pagine nuove.
+//
+// Foto profilo dei DJ (index.html → uploadPhoto): dj-photos/{uid}/profile.jpg
+// - lettura pubblica (la pagina ospiti mostra la foto del DJ);
+// - scrittura solo dal DJ proprietario, solo immagini, massimo 2 MB;
+// - tutto il resto del bucket è chiuso.
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /dj-photos/{uid}/{file} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && request.resource.contentType.matches('image/.*')
+                            && request.resource.size <= 2 * 1024 * 1024;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

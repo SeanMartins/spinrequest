@@ -1,14 +1,24 @@
 {
   "name": "SpinRequest",
   "short_name": "SpinRequest",
-  "description": "Songs on demand - Connect with DJ",
+  "description": "Live song requests for DJs",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070714",
-  "theme_color": "#4f8ef7",
-  "orientation": "portrait",
+  "background_color": "#151412",
+  "theme_color": "#151412",
+  "orientation": "any",
   "icons": [
-    {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-    {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
   ]
 }

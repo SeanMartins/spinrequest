@@ -1,57 +1,106 @@
+// Regole Firestore di SpinRequest.
+// ATTENZIONE: questo file NON è ancora pubblicato. Va pubblicato insieme al deploy
+// della nuova interfaccia (guest.html scrive "tipIntent" e non più "tip": con le
+// regole vecchie funziona, con queste la vecchia guest.html non può più scrivere "tip").
+//
+// Le regole Storage sono in storage.rules; entrambi i file sono collegati in firebase.json.
+//
+// Cambiamenti rispetto alla versione del 2026-09-05:
+// - events: lettura ristretta (niente elenco completo, vedi sotto).
+// - requests: campi ammessi in elenco chiuso, tipi e lunghezze controllati, "thumb" solo
+//   https, "tipIntent" numero 0–500, "played" false alla creazione (chiude lo XSS via thumb/tip).
+// - requests update/delete: solo il DJ proprietario dell'evento, non qualunque utente loggato.
+// - events: il DJ non può cambiare il proprietario di un evento.
+// - requests create (2026-11-04): rifiutate dopo "closesAt" dell'evento (06:00 del giorno dopo).
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function signedIn() { return request.auth != null; }
+    function ownsEvent(eventId) {
+      return signedIn() && get(/databases/$(database)/documents/events/$(eventId)).data.djUid == request.auth.uid;
+    }
+    // Un evento accetta richieste se è attivo e, quando ha una scadenza ("closesAt",
+    // le 06:00 del giorno dopo la sua data), solo prima di quell'ora.
+    function eventOpen(eventId) {
+      let ev = get(/databases/$(database)/documents/events/$(eventId)).data;
+      return ev.active == true && (!('closesAt' in ev) || request.time < ev.closesAt);
+    }
+    function optString(data, key, max) {
+      return !(key in data) || (data[key] is string && data[key].size() <= max);
+    }
+
+    // Profili DJ: pubblici in lettura (la pagina ospiti mostra la scheda del DJ).
     match /djs/{userId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if signedIn() && request.auth.uid == userId;
     }
 
+    // Lettura degli eventi:
+    // - get: un singolo evento per id resta pubblico;
+    // - list: il DJ elenca solo i propri eventi (query djUid == uid, index.html watchEvents);
+    //   gli ospiti trovano un evento ATTIVO alla volta (query code == X, active == true, limit 1,
+    //   guest.html api.findEvent). Nessuna query può restituire l'elenco di tutti gli eventi.
+    //   Nota: le regole non possono imporre su quale campo si filtra, quindi con limit 1
+    //   resta possibile trovare un evento attivo alla volta anche con filtri diversi dal codice.
+    // Le query collection group su requests/suggestions non hanno regole dedicate e sono negate.
     match /events/{eventId} {
-      allow read: if true;
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.djUid;
+      allow get: if true;
+      allow list: if (signedIn() && resource.data.djUid == request.auth.uid)
+                  || (request.query.limit <= 1 && resource.data.active == true);
+      allow create: if signedIn() && request.resource.data.djUid == request.auth.uid;
+      allow update: if signedIn() && request.auth.uid == resource.data.djUid
+                    && request.resource.data.djUid == resource.data.djUid;
+      allow delete: if signedIn() && request.auth.uid == resource.data.djUid;
 
+      // Richieste: create dagli ospiti SENZA login (guest.html), gestite solo dal DJ.
+      // Schema: title, artist, album, thumb, guestName, source, tipIntent, played, createdAt
+      // (+ playedAt scritto dal DJ quando segna "suonata").
       match /requests/{requestId} {
         allow read: if true;
-        allow create: if request.resource.data.title is string
-          && request.resource.data.title.size() <= 200
-          && request.resource.data.artist is string
-          && request.resource.data.artist.size() <= 200
-          && request.resource.data.guestName is string
-          && request.resource.data.guestName.size() <= 100;
-        allow update, delete: if request.auth != null;
+        allow create: if request.resource.data.keys().hasOnly(['title', 'artist', 'album', 'thumb', 'guestName', 'source', 'tipIntent', 'played', 'createdAt'])
+                      && request.resource.data.title is string
+                      && request.resource.data.title.size() > 0
+                      && request.resource.data.title.size() <= 200
+                      && request.resource.data.artist is string
+                      && request.resource.data.artist.size() <= 200
+                      && request.resource.data.guestName is string
+                      && request.resource.data.guestName.size() <= 100
+                      && optString(request.resource.data, 'album', 300)
+                      && (!('thumb' in request.resource.data)
+                          || request.resource.data.thumb == ''
+                          || (request.resource.data.thumb is string
+                              && request.resource.data.thumb.size() <= 500
+                              && request.resource.data.thumb.matches('https://[^"\'<> ]+')))
+                      && (!('source' in request.resource.data) || request.resource.data.source in ['search', 'manual'])
+                      && (!('tipIntent' in request.resource.data)
+                          || (request.resource.data.tipIntent is number
+                              && request.resource.data.tipIntent >= 0
+                              && request.resource.data.tipIntent <= 500))
+                      && request.resource.data.played == false
+                      && request.resource.data.createdAt is string
+                      && request.resource.data.createdAt.size() <= 40
+                      && eventOpen(eventId);
+        allow update: if ownsEvent(eventId)
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['played', 'playedAt']);
+        allow delete: if ownsEvent(eventId);
       }
 
+      // Proposte per la playlist condivisa: create e votate dagli ospiti senza login.
       match /suggestions/{suggId} {
         allow read: if true;
-        allow create: if request.resource.data.text is string
-          && request.resource.data.text.size() <= 200
-          && request.resource.data.guestName is string
-          && request.resource.data.guestName.size() <= 100
-          && (!('votes' in request.resource.data) || request.resource.data.votes == 0);
+        allow create: if request.resource.data.keys().hasOnly(['text', 'guestName', 'votes', 'createdAt'])
+                      && request.resource.data.text is string
+                      && request.resource.data.text.size() > 0
+                      && request.resource.data.text.size() <= 200
+                      && request.resource.data.guestName is string
+                      && request.resource.data.guestName.size() <= 100
+                      && (!('votes' in request.resource.data) || request.resource.data.votes == 0);
+        // Solo +1 sul contatore voti.
         allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
-          && request.resource.data.votes == resource.data.votes + 1;
+                      && request.resource.data.votes == resource.data.votes + 1;
+        allow delete: if ownsEvent(eventId);
       }
-    }
-
-    // Preventivi online per il cliente (cliente.html?t=<token>): chi ha il link legge e può solo
-    // accettare una volta e compilare il questionario; il DJ proprietario gestisce tutto il resto.
-    match /offers/{token} {
-      allow get: if true;
-      allow list: if request.auth != null && resource.data.djUid == request.auth.uid;
-      allow create: if request.auth != null && request.resource.data.djUid == request.auth.uid;
-      allow delete: if request.auth != null && resource.data.djUid == request.auth.uid;
-      allow update: if (request.auth != null && resource.data.djUid == request.auth.uid)
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acceptance', 'questionnaire', 'clientUpdatedAt'])
-            && (!('acceptance' in request.resource.data.diff(resource.data).affectedKeys()) || resource.data.get('acceptance', null) == null)
-            && resource.data.get('status', 'open') != 'withdrawn');
-    }
-
-    // Agenda date e preventivi DJ: privata, visibile solo al DJ proprietario
-    match /bookings/{bookingId} {
-      allow read, update, delete: if request.auth != null && request.auth.uid == resource.data.djUid;
-      allow create: if request.auth != null && request.auth.uid == request.resource.data.djUid;
     }
   }
 }

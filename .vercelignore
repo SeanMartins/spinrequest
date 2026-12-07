@@ -1,0 +1,4 @@
+# Non pubblicare su Vercel: servono solo in sviluppo
+tests/
+node_modules/
+*.log

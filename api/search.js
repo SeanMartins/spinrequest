@@ -3,7 +3,11 @@ export const config = { runtime: 'edge' };
 export default async function handler(req) {
   const url = new URL(req.url);
   const q = url.searchParams.get('q') || '';
-  const limit = url.searchParams.get('limit') || '8';
+  // Clamp to a safe integer range instead of trusting the raw query param —
+  // it was previously inserted unvalidated into the outbound iTunes URL.
+  let limit = parseInt(url.searchParams.get('limit'), 10);
+  if (!Number.isInteger(limit) || limit < 1) limit = 8;
+  if (limit > 50) limit = 50;
 
   if (!q) return new Response(JSON.stringify({ results: [] }), {
     headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' }

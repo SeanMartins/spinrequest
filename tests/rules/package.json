@@ -1,0 +1,13 @@
+{
+  "name": "spinrequest-rules-tests",
+  "private": true,
+  "description": "Test di firestore.rules e storage.rules contro gli emulatori Firebase",
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --config ../../firebase.json --project demo-spinrequest --only firestore,storage \"node rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.1.0"
+  }
+}

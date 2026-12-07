@@ -1,0 +1,251 @@
+/*
+ * Design tokens — base comune per tutte le app della serie (da mostra-vocale).
+ *
+ * Regole:
+ * - Neutri caldi + un solo accento (blu del logo SpinRequest). Niente gradienti, glow o ombre colorate.
+ * - Spaziature su griglia 4px (--space-N = N * 4px).
+ * - I componenti usano solo i token semantici (--color-*, --text-*), mai i valori primitivi.
+ * - Tutti gli abbinamenti testo/fondo sono verificati WCAG AA (≥ 4.5:1 testo, ≥ 3:1 componenti UI).
+ *
+ * Tema: SpinRequest si usa in sala, quindi le pagine partono con [data-theme="dark"].
+ * [data-theme="light"] forza il chiaro, [data-theme="auto"] segue il sistema.
+ */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-ext-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('/fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('/fonts/ibm-plex-mono-latin-500-normal.woff2') format('woff2');
+}
+
+:root {
+  /* ── Tipografia ─────────────────────────────────────────── */
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* Scala modulare ~1.2, arrotondata al pixel */
+  --text-xs: 0.75rem;    /* 12 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 1rem;       /* 16 */
+  --text-lg: 1.125rem;   /* 18 */
+  --text-xl: 1.375rem;   /* 22 */
+  --text-2xl: 1.75rem;   /* 28 */
+  --text-3xl: 2.25rem;   /* 36 */
+  --text-4xl: 3rem;      /* 48 */
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --tracking-tight: -0.015em;
+  --tracking-normal: 0;
+  --tracking-caps: 0.06em;
+
+  /* ── Spaziature (griglia 4px) ───────────────────────────── */
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* ── Raggi ──────────────────────────────────────────────── */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 999px;
+
+  /* ── Bordi, ombre, movimento ───────────────────────────── */
+  --border-width: 1px;
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  --layout-max: 960px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* ── Primitivi: neutri caldi ────────────────────────────── */
+  --stone-0: #FFFFFF;
+  --stone-50: #F7F5F2;
+  --stone-100: #F0EDE8;
+  --stone-200: #E4DFD7;
+  --stone-300: #CFC8BD;
+  --stone-400: #B9B1A5;
+  --stone-500: #8F877B;
+  --stone-600: #776F64;
+  --stone-700: #5E574E;
+  --stone-800: #33302B;
+  --stone-850: #262420;
+  --stone-900: #1D1C19;
+  --stone-950: #151412;
+  --stone-ink: #1C1A17;
+  --stone-paper: #F3F0EB;
+
+  /* ── Primitivi: accento (blu del logo) ─────────────────── */
+  --blue-700: #2E62A6;   /* bianco 6.2:1, su stone-50 5.7:1 */
+  --blue-750: #26548F;
+  --blue-500: #3A70B8;   /* bianco 5.0:1, su stone-950 3.7:1 */
+  --blue-550: #3366A8;
+  --blue-300: #8DB3E6;   /* su stone-950 8.5:1 */
+
+  /* Stati (usati con parsimonia: testo/icone piccole, mai superfici) */
+  --red-600: #B3261E;
+  --red-500: #C8372D;
+  --red-300: #F08A80;
+  --amber-700: #8A5300;
+  --amber-300: #E0A651;
+  --green-700: #2F6A3E;
+  --green-300: #7FBF8E;
+}
+
+/* ── Semantici — tema chiaro ──────────────────────────────── */
+:root,
+[data-theme='light'] {
+  --color-bg: var(--stone-50);
+  --color-surface: var(--stone-0);
+  --color-surface-sunken: var(--stone-100);
+  --color-surface-hover: var(--stone-100);
+  --color-border: var(--stone-200);
+  --color-border-strong: var(--stone-300);
+  --color-border-input: var(--stone-500);
+
+  --color-text: var(--stone-ink);
+  --color-text-secondary: var(--stone-700);
+  --color-text-tertiary: var(--stone-600);
+  --color-text-disabled: var(--stone-400);
+  --color-text-inverse: var(--stone-0);
+
+  --color-accent: var(--blue-700);
+  --color-accent-hover: var(--blue-750);
+  --color-accent-text: var(--blue-700);
+  --color-accent-subtle: #E3ECF7;
+  --color-on-accent: var(--stone-0);
+
+  --color-success: var(--green-700);
+  --color-warning: var(--amber-700);
+  --color-danger: var(--red-600);
+  --color-danger-hover: #9C1F18;
+  --color-danger-subtle: #F6E4E1;
+
+  --color-focus: var(--stone-ink);
+  --color-overlay: rgb(21 20 18 / 0.48);
+
+  --shadow-sm: 0 1px 2px rgb(28 26 23 / 0.06);
+  --shadow-md: 0 1px 2px rgb(28 26 23 / 0.06), 0 4px 12px rgb(28 26 23 / 0.06);
+
+  color-scheme: light;
+}
+
+/* ── Semantici — tema scuro ───────────────────────────────── */
+[data-theme='dark'] {
+  --color-bg: var(--stone-950);
+  --color-surface: var(--stone-900);
+  --color-surface-sunken: #100F0E;
+  --color-surface-hover: var(--stone-850);
+  --color-border: var(--stone-850);
+  --color-border-strong: var(--stone-800);
+  --color-border-input: #736C61;
+
+  --color-text: var(--stone-paper);
+  --color-text-secondary: #B8B0A4;
+  --color-text-tertiary: var(--stone-500);
+  --color-text-disabled: #4A463F;
+  --color-text-inverse: var(--stone-ink);
+
+  --color-accent: var(--blue-500);
+  --color-accent-hover: var(--blue-550);
+  --color-accent-text: var(--blue-300);
+  --color-accent-subtle: #16233A;
+  --color-on-accent: var(--stone-0);
+
+  --color-success: var(--green-300);
+  --color-warning: var(--amber-300);
+  --color-danger: var(--red-300);
+  --color-danger-hover: #F4A39B;
+  --color-danger-subtle: #2A1714;
+
+  --color-focus: var(--stone-paper);
+  --color-overlay: rgb(0 0 0 / 0.6);
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.32);
+
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme='auto'] {
+    --color-bg: var(--stone-950);
+    --color-surface: var(--stone-900);
+    --color-surface-sunken: #100F0E;
+    --color-surface-hover: var(--stone-850);
+    --color-border: var(--stone-850);
+    --color-border-strong: var(--stone-800);
+    --color-border-input: #736C61;
+
+    --color-text: var(--stone-paper);
+    --color-text-secondary: #B8B0A4;
+    --color-text-tertiary: var(--stone-500);
+    --color-text-disabled: #4A463F;
+    --color-text-inverse: var(--stone-ink);
+
+    --color-accent: var(--blue-500);
+    --color-accent-hover: var(--blue-550);
+    --color-accent-text: var(--blue-300);
+    --color-accent-subtle: #16233A;
+    --color-on-accent: var(--stone-0);
+
+    --color-success: var(--green-300);
+    --color-warning: var(--amber-300);
+    --color-danger: var(--red-300);
+    --color-danger-hover: #F4A39B;
+    --color-danger-subtle: #2A1714;
+
+    --color-focus: var(--stone-paper);
+    --color-overlay: rgb(0 0 0 / 0.6);
+
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-md: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.32);
+
+    color-scheme: dark;
+  }
+}

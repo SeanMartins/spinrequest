@@ -1,728 +1,873 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<meta name="theme-color" content="#0f0f1a">
+<meta name="robots" content="noai, noimageai">
+<!-- Contenuto protetto: non riprodurre, copiare o utilizzare per addestrare modelli di intelligenza artificiale. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151412">
 <title>SpinRequest — Request a song</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/tokens.css">
+<link rel="stylesheet" href="/assets/ui.css">
+<style>
+  .page {
+    max-width: 560px; margin: 0 auto;
+    padding: calc(var(--space-4) + var(--safe-top)) var(--space-4) calc(var(--space-8) + var(--safe-bottom));
+    min-height: 100dvh; display: flex; flex-direction: column;
+  }
+
+  /* Intestazione: chi suona e dove */
+  .g-header { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--color-border); }
+  .g-header .avatar { width: 44px; height: 44px; }
+  .g-header-text { min-width: 0; flex: 1; }
+  .g-dj { font-size: var(--text-md); font-weight: var(--weight-semibold); line-height: var(--leading-snug); }
+  .g-event { font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+  /* Stato iniziale / errori */
+  .state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-4); text-align: center; padding: var(--space-8) 0; }
+  .state-logo { width: 72px; height: 72px; object-fit: contain; }
+
+  /* Ricerca */
+  .req-head { margin: var(--space-6) 0 var(--space-3); }
+  .search .input { height: 56px; font-size: var(--text-lg); border-radius: var(--radius-lg); }
+  .search .input::-webkit-search-cancel-button { display: none; }
+  .search-status { min-height: 20px; margin: var(--space-2) 0 var(--space-1); font-size: var(--text-sm); color: var(--color-text-secondary); display: flex; align-items: center; gap: var(--space-2); }
+
+  .results { list-style: none; display: flex; flex-direction: column; }
+  .results li { display: flex; align-items: center; gap: var(--space-1); border-bottom: var(--border-width) solid var(--color-border); }
+  .result {
+    flex: 1; min-width: 0; min-height: 72px;
+    display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-3) var(--space-2); margin-left: calc(var(--space-2) * -1);
+    border-radius: var(--radius-md); text-align: left;
+  }
+  .result:hover { background: var(--color-surface-hover); }
+  .result-text { flex: 1; min-width: 0; }
+  .result-title { font-size: var(--text-md); font-weight: var(--weight-semibold); line-height: var(--leading-snug); }
+  .result-artist { font-size: var(--text-sm); color: var(--color-text-secondary); }
+  .result .badge { margin-top: var(--space-1); }
+  .preview-btn { width: 44px; height: 44px; border-radius: var(--radius-md); color: var(--color-text-secondary); display: grid; place-items: center; flex-shrink: 0; }
+  .preview-btn:hover { background: var(--color-surface-hover); color: var(--color-text); }
+  .preview-btn[aria-pressed='true'] { color: var(--color-accent-text); }
+
+  /* Senza risultati né avvisi gli elementi vuoti non occupano spazio */
+  .search-status:empty { min-height: 0; margin: 0; }
+  .results:empty, #search-notice:empty { display: none; }
+  .manual-line { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-text-secondary); }
+  .notice-block { margin-top: var(--space-3); }
+
+  /* Sezioni sotto la ricerca */
+  .section { margin-top: var(--space-8); }
+  .section > .eyebrow { margin-bottom: var(--space-3); }
+  .row-link {
+    width: 100%; display: flex; align-items: center; gap: var(--space-3);
+    padding: var(--space-4); text-align: left; text-decoration: none;
+    background: var(--color-surface); border: var(--border-width) solid var(--color-border); border-radius: var(--radius-lg);
+  }
+  .row-link:hover { background: var(--color-surface-hover); }
+  .row-icon { display: grid; place-items: center; width: var(--control-md); height: var(--control-md); border-radius: var(--radius-md); background: var(--color-accent-subtle); color: var(--color-accent-text); flex-shrink: 0; }
+
+  .dj-card { display: flex; flex-direction: column; gap: var(--space-4); }
+  .dj-top { display: flex; gap: var(--space-3); align-items: center; }
+  .dj-top .avatar { width: 56px; height: 56px; font-size: var(--text-md); }
+  .dj-bio { font-size: var(--text-sm); color: var(--color-text-secondary); line-height: var(--leading-normal); }
+  .contacts { display: flex; flex-direction: column; border-top: var(--border-width) solid var(--color-border); }
+  .contact { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; text-decoration: none; border-bottom: var(--border-width) solid var(--color-border); }
+  .contact .icon { color: var(--color-text-secondary); }
+  .contact-label { font-size: var(--text-xs); color: var(--color-text-tertiary); }
+  .contact-value { font-size: var(--text-sm); font-weight: var(--weight-medium); }
+  /* Azioni della scheda DJ: 3 colonne uguali; sotto i 480px 2 colonne, e l'ultimo pulsante
+     a tutta larghezza se resta da solo sulla riga. */
+  .actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+  .actions-grid .btn { width: 100%; min-width: 0; padding: 0 var(--space-3); }
+  .actions-grid .btn span { overflow: hidden; text-overflow: ellipsis; line-height: var(--leading-snug); }
+  @media (max-width: 479px) {
+    .actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .actions-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+
+  .g-footer { margin-top: auto; padding-top: var(--space-10); display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); font-size: var(--text-xs); color: var(--color-text-tertiary); }
+  .g-footer .select { width: auto; min-height: var(--control-md); font-size: var(--text-sm); }
+  .brand { display: flex; align-items: center; gap: var(--space-2); }
+  .brand img { width: 20px; height: 20px; object-fit: contain; }
+
+  /* Foglio di conferma */
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+  .song-preview { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-sunken); border: var(--border-width) solid var(--color-border); }
+  .song-preview .art { width: 64px; height: 64px; }
+  .song-preview-title { font-size: var(--text-lg); font-weight: var(--weight-semibold); line-height: var(--leading-snug); }
+  .song-preview-artist { font-size: var(--text-sm); color: var(--color-text-secondary); }
+  .sheet-body { display: flex; flex-direction: column; gap: var(--space-5); }
+  .sheet-body .field + .field { margin-top: 0; }
+  #dup-notice:empty, #send-notice:empty { display: none; }
+  .tip-other { margin-top: var(--space-2); }
+
+  /* Inviata */
+  .sent { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-6); padding: var(--space-8) 0; }
+  .sent-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--color-accent-subtle); color: var(--color-accent-text); }
+  .sent-status { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); font-weight: var(--weight-medium); }
+  .sent-status .icon { color: var(--color-accent-text); }
+  .sent-actions { display: flex; flex-direction: column; gap: var(--space-3); }
+
+  /* Playlist */
+  .playlist-dialog { width: min(560px, 100vw); }
+  .pl-embed iframe { width: 100%; height: 352px; border: 0; border-radius: var(--radius-lg); }
+  .sugg-form { display: flex; gap: var(--space-2); }
+  .sugg-list { list-style: none; display: flex; flex-direction: column; }
+  .sugg { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: var(--border-width) solid var(--color-border); }
+  .sugg-text { flex: 1; min-width: 0; }
+  .vote { min-width: 64px; }
+  .vote[aria-pressed='true'] { border-color: var(--color-accent); color: var(--color-accent-text); background: var(--color-accent-subtle); }
+</style>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-<style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:linear-gradient(160deg,#070714 0%,#1a0a2e 50%,#0a1a2e 100%);background-attachment:fixed;color:#fff;overflow-x:hidden}
-:root{
-  --bg0:#070714;--bg1:#0e0e2a;--bg2:#161630;--bg3:#1e1e3f;
-  --ac:#4f8ef7;--ac2:#7eb3ff;--acb:rgba(79,142,247,.15);
-  --gn:#00e5a0;--rd:#ff4d6d;--am:#ffb347;
-  --sp:#1DB954;--az:#00A8E0;--pp:#009cde;
-  --b:rgba(255,255,255,.07);--b2:rgba(255,255,255,.14);
-  --tx:rgba(255,255,255,.95);--tx2:rgba(255,255,255,.55);--tx3:rgba(255,255,255,.25);
-  --r:16px;--rs:10px;--sb:env(safe-area-inset-bottom,0px);
-  --grad:linear-gradient(135deg,#4f8ef7 0%,#a855f7 50%,#ec4899 100%);
-}
-.card{background:var(--bg1);border:1px solid var(--b);border-radius:var(--r);padding:16px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:var(--rs);border:1px solid var(--b);background:var(--bg2);color:var(--tx);font-size:14px;font-family:inherit;cursor:pointer;transition:opacity .15s;width:100%}
-.btn:active{opacity:.7}
-.btn-primary{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
-.btn-sm{padding:7px 12px;font-size:12px;width:auto;border-radius:6px}
-input,textarea{width:100%;background:var(--bg2);border:1px solid var(--b);border-radius:var(--rs);color:var(--tx);font-size:14px;font-family:inherit;padding:12px 14px;outline:none}
-input:focus,textarea:focus{border-color:var(--ac)}
-input::placeholder,textarea::placeholder{color:var(--tx3)}
-label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px}
-.ig{margin-bottom:14px}
-.spinner{width:32px;height:32px;border:2px solid var(--b2);border-top-color:var(--ac);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto}
-@keyframes spin{to{transform:rotate(360deg)}}
-#toast{position:fixed;bottom:calc(var(--sb)+24px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--bg2);border:1px solid var(--b2);color:var(--tx);padding:10px 18px;border-radius:30px;font-size:13px;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;z-index:999;max-width:90vw}
-#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.src-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
-.src-tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px;border-radius:var(--rs);border:1px solid var(--b);background:var(--bg2);cursor:pointer}
-.src-tab.on{border-color:var(--ac);background:var(--acb)}
-.src-tab-icon{font-size:22px}
-.src-tab-label{font-size:10px;color:var(--tx2)}
-.src-tab.on .src-tab-label{color:var(--ac2)}
-@keyframes pulse-ring{0%{transform:scale(.95);opacity:.7}50%{transform:scale(1.08);opacity:.3}100%{transform:scale(.95);opacity:.7}}
-.btn-primary{background:var(--grad)!important;border:none!important;box-shadow:0 4px 18px rgba(79,142,247,.3)}
-::-webkit-scrollbar{display:none}
-.social-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:20px;border:1px solid var(--b2);background:rgba(255,255,255,.05);font-size:13px;cursor:pointer;flex:1}
-.search-result{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--rs);cursor:pointer;transition:background .15s;border:1px solid transparent}
-.search-result:hover,.search-result.selected{background:var(--acb);border-color:var(--ac)}
-.search-result-thumb{width:44px;height:44px;border-radius:6px;object-fit:cover;flex-shrink:0;background:var(--bg3)}
-.search-result-info{flex:1;min-width:0}
-.search-result-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.search-result-artist{font-size:11px;color:var(--tx2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.search-results-list{max-height:240px;overflow-y:auto;margin-top:8px}
-.search-results-list::-webkit-scrollbar{display:none}
-.selected-song{background:var(--acb);border:1px solid var(--ac);border-radius:var(--rs);padding:10px 12px;display:flex;align-items:center;gap:10px}
-.search-spinner{width:20px;height:20px;border:2px solid var(--b2);border-top-color:var(--ac);border-radius:50%;animation:spin .7s linear infinite;margin:12px auto;display:none}
-
-.btn-primary{background:var(--grad)!important;border:none!important;box-shadow:0 4px 20px rgba(79,142,247,.3)}
-@keyframes pulse-ring{0%{transform:scale(.95);opacity:.6}50%{transform:scale(1.05);opacity:.3}100%{transform:scale(.95);opacity:.6}}
-.pulse{animation:pulse-ring 2.5s ease-in-out infinite}
-::-webkit-scrollbar{width:0}
-.contact-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--b);text-decoration:none;color:var(--tx)}
-.contact-row:last-child{border-bottom:none}
-/* Search results */
-.search-result{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--rs);cursor:pointer;transition:background .15s;border:1px solid transparent}
-.search-result:hover,.search-result.selected{background:var(--acb);border-color:var(--ac)}
-.search-result-thumb{width:44px;height:44px;border-radius:6px;object-fit:cover;flex-shrink:0;background:var(--bg3)}
-.search-result-info{flex:1;min-width:0}
-.search-result-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.search-result-artist{font-size:11px;color:var(--tx2);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.search-results-list{max-height:240px;overflow-y:auto;margin-top:8px}
-.search-results-list::-webkit-scrollbar{display:none}
-.selected-song{background:var(--acb);border:1px solid var(--ac);border-radius:var(--rs);padding:10px 12px;display:flex;align-items:center;gap:10px}
-.search-spinner{width:20px;height:20px;border:2px solid var(--b2);border-top-color:var(--ac);border-radius:50%;animation:spin .7s linear infinite;margin:12px auto;display:none}
-</style>
+<script src="/assets/icons.js"></script>
+<script src="/assets/ui.js"></script>
+<script src="/assets/i18n-guest.js"></script>
 </head>
 <body>
-<div style="max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column">
+<div class="page">
 
-  <!-- Loading -->
-  <div id="loading" style="flex:1;display:flex;align-items:center;justify-content:center">
-    <div style="text-align:center">
-      <div style="position:relative;width:90px;height:90px;margin:0 auto 20px">
-        <div class="pulse" style="position:absolute;inset:-16px;border-radius:50%;background:radial-gradient(circle,rgba(79,142,247,.25) 0%,transparent 70%)"></div>
-        <div style="width:90px;height:90px;border-radius:22px;background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);display:flex;align-items:center;justify-content:center">
-          <img src="/logo.png" style="width:80px;height:80px;object-fit:contain">
-        </div>
-      </div>
-      <div class="spinner"></div>
+  <header class="g-header" id="g-header" hidden>
+    <div class="avatar" id="g-avatar">DJ</div>
+    <div class="g-header-text">
+      <div class="g-dj truncate" id="g-dj-name"></div>
+      <div class="g-event truncate" id="g-event-name"></div>
     </div>
+  </header>
+
+  <!-- Caricamento -->
+  <div class="state" id="state-loading" role="status">
+    <img class="state-logo" src="/logo.png" alt="SpinRequest">
+    <div class="text-secondary text-sm" style="display:flex;gap:8px;align-items:center"><i data-icon="loader-circle" class="spinner"></i><span data-i18n="loadingEvent">Loading event…</span></div>
   </div>
 
-  <!-- Not found -->
-  <div id="notfound" style="display:none;flex:1;align-items:center;justify-content:center;padding:32px;text-align:center">
-    <div>
-      <div style="font-size:48px;margin-bottom:16px">🔍</div>
-      <div style="font-size:18px;font-weight:600;margin-bottom:8px" id="nf-title">Event not found</div>
-      <div style="font-size:14px;color:var(--tx2)" id="nf-sub">Check the code and try again</div>
+  <!-- Errori: evento non trovato, nessun codice, rete -->
+  <div class="state" id="state-error" hidden></div>
+
+  <!-- Richiesta -->
+  <main id="view-request" hidden>
+    <h1 class="title-lg req-head" data-i18n="requestTitle">Request a song</h1>
+
+    <div class="search input-wrap">
+      <i data-icon="search" data-size="20"></i>
+      <label for="q" class="visually-hidden" data-i18n="searchLabel">Search for a song</label>
+      <input class="input" id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" data-i18n-ph="searchPh">
+      <button type="button" class="btn btn-ghost btn-icon input-action" id="q-clear" data-i18n-aria="clearSearch" hidden><i data-icon="x" data-size="20"></i></button>
     </div>
-  </div>
+    <div class="search-status" id="search-status" aria-live="polite"></div>
+    <ul class="results" id="results"></ul>
+    <div id="search-notice"></div>
 
-  <!-- Main guest UI -->
-  <div id="main" style="display:none;padding:20px 16px;padding-bottom:calc(var(--sb)+24px)">
+    <p class="manual-line"><span data-i18n="notFoundQ">Can’t find it?</span> <button type="button" class="link-btn" id="manual-open" data-i18n="writeManual">Type it in</button></p>
 
-    <!-- DJ Business Card -->
-    <div id="dj-card" style="margin-bottom:20px">
-      <div style="text-align:center;margin-bottom:12px">
-        <div style="position:relative;width:80px;height:80px;margin:0 auto 10px">
-        <div style="position:absolute;inset:-2px;border-radius:50%;background:var(--grad);z-index:0"></div>
-        <div id="dj-avatar-g" style="width:76px;height:76px;background:var(--bg1);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;overflow:hidden;position:relative;z-index:1;margin:2px">DJ</div>
-      </div>
-        <div style="font-size:22px;font-weight:700" id="g-dj-name">DJ Name</div>
-        <div style="font-size:13px;color:var(--tx2);margin-top:4px" id="g-event-name">Event</div>
-        <div id="g-dj-bio" style="font-size:12px;color:var(--tx3);margin-top:6px;padding:0 20px;line-height:1.5;display:none"></div>
-      </div>
-      <!-- Contatti -->
-      <div id="dj-contacts" style="display:none;background:var(--bg1);border:1px solid var(--b);border-radius:var(--r);padding:4px 12px;margin-bottom:10px">
-        <a id="c-phone" href="#" style="display:none" class="contact-row"><span style="font-size:18px">📱</span><div><div style="font-size:13px;font-weight:500" id="c-phone-val"></div><div style="font-size:10px;color:var(--tx3)">Phone</div></div></a>
-        <a id="c-email" href="#" style="display:none" class="contact-row"><span style="font-size:18px">📧</span><div><div style="font-size:13px;font-weight:500" id="c-email-val"></div><div style="font-size:10px;color:var(--tx3)">Email</div></div></a>
-        <a id="c-web" href="#" target="_blank" style="display:none" class="contact-row"><span style="font-size:18px">🌐</span><div><div style="font-size:13px;font-weight:500" id="c-web-val"></div><div style="font-size:10px;color:var(--tx3)">Website</div></div></a>
-      </div>
-      <!-- Social + Salva -->
-      <div id="social-btns" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:4px"></div>
-    </div>
-
-    <!-- Playlist banner (shown if event has collab playlist) -->
-    <div id="playlist-banner" style="display:none;margin-bottom:14px">
-      <button onclick="showPlaylistModal()" style="width:100%;background:linear-gradient(135deg,rgba(79,142,247,.15),rgba(168,85,247,.15));border:1px solid rgba(79,142,247,.4);border-radius:14px;padding:14px 16px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:14px">
-        <div style="width:44px;height:44px;border-radius:12px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">🎵</div>
-        <div style="flex:1">
-          <div style="font-size:15px;font-weight:700;color:#fff;margin-bottom:3px">Playlist dell'evento</div>
-          <div style="font-size:12px;color:var(--tx2)" id="playlist-banner-sub">Ascolta e suggerisci brani</div>
-        </div>
-        <div style="color:var(--ac2);font-size:22px">›</div>
+    <section class="section" id="playlist-section" hidden>
+      <button type="button" class="row-link" id="playlist-open">
+        <span class="row-icon"><i data-icon="list-music" data-size="20"></i></span>
+        <span style="flex:1;min-width:0">
+          <span class="title-md" style="display:block;font-size:var(--text-md)" data-i18n="playlistTitle">Event playlist</span>
+          <span class="text-sm text-secondary" id="playlist-sub"></span>
+        </span>
+        <i data-icon="chevron-right" data-size="20"></i>
       </button>
-    </div>
+    </section>
 
-    <!-- Playlist modal -->
-    <div id="playlist-modal" style="display:none;position:fixed;inset:0;background:#070714;z-index:100;overflow-y:auto">
-      <div style="max-width:480px;margin:0 auto;padding-bottom:32px">
-        <div style="display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px)+16px) 16px 16px;background:#0e0e2a;border-bottom:1px solid var(--b);position:sticky;top:0">
-          <button onclick="hidePlaylistModal()" style="background:var(--bg2);border:1px solid var(--b);color:var(--tx);width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0">←</button>
-          <div style="font-size:17px;font-weight:600">🎵 Playlist evento</div>
-        </div>
-        <div style="padding:16px">
-          <div id="pl-embed" style="margin-bottom:16px;border-radius:12px;overflow:hidden"></div>
-          <div style="font-size:13px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">💡 Suggerisci un brano</div>
-          <div style="display:flex;gap:8px;margin-bottom:16px">
-            <input id="suggest-input" type="text" placeholder="Artista - Titolo...">
-            <button onclick="submitSuggestion()" style="background:var(--ac);border:none;color:#fff;font-weight:600;padding:0 14px;border-radius:var(--rs);cursor:pointer;white-space:nowrap;font-family:inherit">Invia</button>
-          </div>
-          <div style="font-size:12px;color:var(--tx2);margin-bottom:10px">👍 Vota i brani che vuoi sentire</div>
-          <div id="suggestions-list"></div>
-        </div>
-      </div>
-    </div>
+    <section class="section" aria-labelledby="dj-section-title">
+      <h2 class="eyebrow" id="dj-section-title" data-i18n="djSection">The DJ</h2>
+      <div class="card dj-card" id="dj-card"></div>
+    </section>
+  </main>
 
-    <!-- Song request form -->
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-size:14px;font-weight:600;margin-bottom:12px" id="g-request-title">Request a song</div>
-
-      <!-- Source selector -->
-      <div class="src-tabs" id="src-tabs">
-        <div class="src-tab on" onclick="setSrc('spotify')" id="src-spotify">
-          <div class="src-tab-icon">🎵</div>
-          <div class="src-tab-label">Spotify</div>
-        </div>
-        <div class="src-tab" onclick="setSrc('amazon')" id="src-amazon">
-          <div class="src-tab-icon">🎶</div>
-          <div class="src-tab-label">Amazon</div>
-        </div>
-        <div class="src-tab" onclick="setSrc('youtube')" id="src-youtube">
-          <div class="src-tab-icon">▶️</div>
-          <div class="src-tab-label">YouTube</div>
-        </div>
-        <div class="src-tab" onclick="setSrc('manual')" id="src-manual">
-          <div class="src-tab-icon">✏️</div>
-          <div class="src-tab-label" id="g-write-lbl">Write</div>
-        </div>
-      </div>
-
-      <!-- Search / input area -->
-      <div id="search-area">
-        <!-- Search bar -->
-        <div style="position:relative;margin-bottom:6px">
-          <input type="text" id="searchInput" placeholder="Search song or artist..." autocomplete="off"
-            oninput="onSearchInput(this.value)"
-            style="padding-right:40px">
-          <div id="search-clear" onclick="clearSearch()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--tx3);cursor:pointer;display:none;font-size:18px">✕</div>
-        </div>
-        <div class="search-spinner" id="search-spinner"></div>
-        <!-- Results -->
-        <div class="search-results-list" id="search-results"></div>
-      </div>
-
-      <!-- Manual input (visible when src=manual or no results) -->
-      <div id="manual-area" style="display:none">
-        <div class="ig">
-          <label id="g-song-lbl">Song title</label>
-          <input type="text" id="songTitle" placeholder="Es: Blinding Lights">
-        </div>
-        <div class="ig" style="margin-bottom:0">
-          <label id="g-artist-lbl">Artist</label>
-          <input type="text" id="songArtist" placeholder="Es: The Weeknd">
-        </div>
-      </div>
-
-      <!-- Selected song preview -->
-      <div id="selected-song" style="display:none;margin-top:8px">
-        <div class="selected-song">
-          <img id="sel-thumb" src="" width="44" height="44" style="border-radius:6px;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:600" id="sel-title">—</div>
-            <div style="font-size:11px;color:var(--tx2)" id="sel-artist">—</div>
-          </div>
-          <div onclick="clearSelection()" style="color:var(--tx3);cursor:pointer;font-size:18px;flex-shrink:0">✕</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Your name -->
-    <div class="card" style="margin-bottom:14px">
-      <div class="ig" style="margin-bottom:0">
-        <label id="g-name-lbl">Your name (optional)</label>
-        <input type="text" id="guestName" placeholder="Sara">
-      </div>
-    </div>
-
-    <!-- Tip PayPal -->
-    <div id="tip-section" style="display:none;background:rgba(0,48,135,.2);border:1px solid rgba(0,144,222,.2);border-radius:var(--r);padding:14px;margin-bottom:14px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-        <span style="font-size:22px">💸</span>
-        <div>
-          <div style="font-size:13px;font-weight:600" id="g-tip-title">Leave a tip for the DJ</div>
-          <div style="font-size:11px;color:var(--tx2)" id="g-tip-sub">Optional — opens PayPal</div>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">
-        <div onclick="openTip(1)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€1</div>
-        <div onclick="openTip(2)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€2</div>
-        <div onclick="openTip(5)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€5</div>
-        <div onclick="openTip(10)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€10</div>
-      </div>
-      <div style="display:flex;gap:6px">
-        <input type="number" id="customTip" placeholder="Custom €" min="1" step="1" style="flex:1">
-        <button onclick="openTipCustom()" style="background:#003087;border:none;color:#fff;padding:10px 14px;border-radius:var(--rs);cursor:pointer;font-size:13px;font-weight:600;flex-shrink:0">💳 Pay</button>
-      </div>
-      <div style="font-size:10px;color:var(--tx3);text-align:center;margin-top:6px">Tip is independent from the song request</div>
-    </div>
-
-    <!-- Send button -->
-    <button class="btn btn-primary" onclick="sendRequest()" id="g-send-btn" style="margin-bottom:12px;font-size:16px;padding:15px;border-radius:14px;font-weight:700;letter-spacing:.3px">
-      🎵 Send request
-    </button>
-
-    <!-- Share experience -->
-    <div style="text-align:center;margin-top:8px">
-      <div style="font-size:11px;color:var(--tx3);margin-bottom:8px" id="g-share-lbl">Share your experience</div>
-      <div style="display:flex;gap:8px;justify-content:center" id="share-btns"></div>
-    </div>
-
-  </div>
-
-  <!-- Copyright footer -->
-  <div style="text-align:center;padding:12px 0 calc(var(--sb)+16px);color:var(--tx3);font-size:10px">
-    <img src="/logo.png" style="width:20px;height:20px;object-fit:contain;opacity:.35;vertical-align:middle;margin-right:4px">
-    SpinRequest · © @DJSeanMartins
-  </div>
-
-  <!-- Success screen -->
-  <div id="success" style="display:none;flex:1;align-items:center;justify-content:center;padding:32px;text-align:center">
+  <!-- Inviata -->
+  <main class="sent" id="view-sent" hidden>
+    <div class="sent-mark"><i data-icon="check" data-size="28"></i></div>
     <div>
-      <div style="font-size:56px;margin-bottom:16px">🎉</div>
-      <div style="font-size:20px;font-weight:700;margin-bottom:8px" id="s-title">Request sent!</div>
-      <div style="font-size:14px;color:var(--tx2);margin-bottom:28px" id="s-sub">The DJ will see it now</div>
-      <button class="btn btn-primary" onclick="resetForm()" id="s-another">Send another</button>
+      <h1 class="title-lg" data-i18n="sentTitle">Request sent</h1>
+      <p class="text-secondary" style="margin-top:4px" id="sent-song"></p>
     </div>
-  </div>
+    <div class="sent-status" id="sent-status" role="status" aria-live="polite"></div>
+    <div class="sent-actions" id="sent-actions"></div>
+  </main>
+
+  <footer class="g-footer" id="g-footer">
+    <div class="brand"><img src="/logo.png" alt="">SpinRequest</div>
+    <label class="visually-hidden" for="lang" data-i18n="langLabel">Language</label>
+    <select class="select" id="lang">
+      <option value="it">Italiano</option><option value="en">English</option><option value="fr">Français</option>
+      <option value="de">Deutsch</option><option value="es">Español</option><option value="pt">Português</option>
+    </select>
+  </footer>
 </div>
 
-<div id="toast"></div>
+<!-- Foglio di conferma richiesta -->
+<dialog class="dialog sheet" id="sheet" aria-labelledby="sheet-title">
+  <form class="dialog-panel" id="sheet-form" novalidate>
+    <div class="sheet-head">
+      <h2 class="dialog-title" id="sheet-title"></h2>
+      <button type="button" class="btn btn-ghost btn-icon" id="sheet-close" data-i18n-aria="close"><i data-icon="x" data-size="20"></i></button>
+    </div>
+    <div class="sheet-body">
+      <div class="song-preview" id="sheet-song"></div>
+      <div id="sheet-manual" hidden>
+        <div class="field">
+          <label class="label" for="m-title" data-i18n="songLbl">Title</label>
+          <input class="input" id="m-title" maxlength="200" autocomplete="off" data-i18n-ph="songPh">
+        </div>
+        <div class="field">
+          <label class="label" for="m-artist" data-i18n="artistLbl">Artist</label>
+          <input class="input" id="m-artist" maxlength="200" autocomplete="off" data-i18n-ph="artistPh">
+        </div>
+      </div>
+      <div id="dup-notice"></div>
+      <div class="field">
+        <label class="label" for="g-name" data-i18n="nameLbl">Your name</label>
+        <input class="input" id="g-name" maxlength="100" autocomplete="given-name" data-i18n-ph="namePh" aria-describedby="g-name-hint">
+        <span class="hint" id="g-name-hint" data-i18n="nameHint"></span>
+      </div>
+      <fieldset class="field" id="tip-field" hidden style="border:0">
+        <legend class="label" style="margin-bottom:8px" data-i18n="tipLbl">Tip for the DJ</legend>
+        <div class="chips" id="tip-chips"></div>
+        <div class="tip-other" id="tip-other-wrap" hidden>
+          <label class="visually-hidden" for="tip-other" data-i18n="tipOtherPh"></label>
+          <input class="input" id="tip-other" type="number" inputmode="decimal" min="1" max="500" step="1" data-i18n-ph="tipOtherPh">
+        </div>
+        <span class="hint" style="margin-top:8px" data-i18n="tipHint"></span>
+      </fieldset>
+      <div id="send-notice" aria-live="assertive"></div>
+      <button type="submit" class="btn btn-accent btn-lg btn-block" id="send-btn"></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Playlist condivisa -->
+<dialog class="dialog sheet playlist-dialog" id="playlist-dialog" aria-labelledby="pl-title">
+  <div class="dialog-panel" style="display:flex;flex-direction:column;gap:var(--space-5)">
+    <div class="sheet-head" style="margin:0">
+      <h2 class="dialog-title" id="pl-title" data-i18n="playlistTitle">Event playlist</h2>
+      <button type="button" class="btn btn-ghost btn-icon" id="pl-close" data-i18n-aria="close"><i data-icon="x" data-size="20"></i></button>
+    </div>
+    <div class="pl-embed" id="pl-embed"></div>
+    <form class="field" id="sugg-form">
+      <label class="label" for="sugg-input" data-i18n="suggestTitle">Suggest a song</label>
+      <div class="sugg-form">
+        <input class="input" id="sugg-input" maxlength="200" autocomplete="off" data-i18n-ph="suggestPh">
+        <button type="submit" class="btn btn-secondary" style="height:var(--control-lg)" data-i18n="suggestBtn">Suggest</button>
+      </div>
+    </form>
+    <ul class="sugg-list" id="sugg-list"></ul>
+  </div>
+</dialog>
 
 <script>
+'use strict';
 const FIREBASE_CONFIG={apiKey:"AIzaSyC2pfiikTAuxdwux63ZG_HnfEwrnj6auJw",authDomain:"spinrequest-c0aa1.firebaseapp.com",projectId:"spinrequest-c0aa1",storageBucket:"spinrequest-c0aa1.firebasestorage.app",messagingSenderId:"511829854416",appId:"1:511829854416:web:91e0ddba6790d5352d36d5"};
-let DB=null,currentEvent=null,currentSrc='spotify',selectedTip=0,currentLang='en';
 
-const $=id=>document.getElementById(id);
-function toast(msg,dur=2500){const el=$('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),dur);}
+const $ = (id) => document.getElementById(id);
+const { esc, t, icon } = UI;
+const TIP_AMOUNTS = [2, 5, 10];
 
-// ── LANG ──
-const GUEST_T={
-  en:{requestTitle:"Request a song",songLbl:"Song title",artistLbl:"Artist",nameLbl:"Your name (optional)",tipTitle:"Leave a tip",tipSub:"Optional — via PayPal",skipTip:"Skip",sendBtn:"🎵 Send request",writeLbl:"Write",shareLbl:"Share your experience",successTitle:"Request sent!",successSub:"The DJ will see it now",anotherBtn:"Send another",nfTitle:"Event not found",nfSub:"Check the code and try again"},
-  it:{requestTitle:"Richiedi un brano",songLbl:"Titolo canzone",artistLbl:"Artista",nameLbl:"Il tuo nome (opzionale)",tipTitle:"Lascia un contributo",tipSub:"Facoltativo — via PayPal",skipTip:"Salta",sendBtn:"🎵 Invia richiesta",writeLbl:"Scrivi",shareLbl:"Condividi la tua serata",successTitle:"Richiesta inviata!",successSub:"Il DJ la vedrà subito",anotherBtn:"Invia un'altra",nfTitle:"Evento non trovato",nfSub:"Controlla il codice e riprova"},
-  fr:{requestTitle:"Demander une chanson",songLbl:"Titre",artistLbl:"Artiste",nameLbl:"Votre nom (optionnel)",tipTitle:"Laisser un pourboire",tipSub:"Optionnel — via PayPal",skipTip:"Passer",sendBtn:"🎵 Envoyer",writeLbl:"Écrire",shareLbl:"Partagez votre soirée",successTitle:"Demande envoyée!",successSub:"Le DJ va la voir",anotherBtn:"Envoyer une autre",nfTitle:"Événement introuvable",nfSub:"Vérifiez le code"},
-  de:{requestTitle:"Song anfragen",songLbl:"Titel",artistLbl:"Künstler",nameLbl:"Dein Name (optional)",tipTitle:"Trinkgeld geben",tipSub:"Optional — via PayPal",skipTip:"Überspringen",sendBtn:"🎵 Senden",writeLbl:"Schreiben",shareLbl:"Erlebnis teilen",successTitle:"Anfrage gesendet!",successSub:"Der DJ sieht es jetzt",anotherBtn:"Noch eine senden",nfTitle:"Event nicht gefunden",nfSub:"Code prüfen"},
-  es:{requestTitle:"Pedir una canción",songLbl:"Título",artistLbl:"Artista",nameLbl:"Tu nombre (opcional)",tipTitle:"Dejar propina",tipSub:"Opcional — via PayPal",skipTip:"Omitir",sendBtn:"🎵 Enviar",writeLbl:"Escribir",shareLbl:"Comparte tu experiencia",successTitle:"¡Solicitud enviada!",successSub:"El DJ la verá ahora",anotherBtn:"Enviar otra",nfTitle:"Evento no encontrado",nfSub:"Comprueba el código"},
-  pt:{requestTitle:"Pedir uma música",songLbl:"Título",artistLbl:"Artista",nameLbl:"O teu nome (opcional)",tipTitle:"Deixar gorjeta",tipSub:"Opcional — via PayPal",skipTip:"Saltar",sendBtn:"🎵 Enviar pedido",writeLbl:"Escrever",shareLbl:"Partilha a tua experiência",successTitle:"Pedido enviado!",successSub:"O DJ vai ver agora",anotherBtn:"Enviar outro",nfTitle:"Evento não encontrado",nfSub:"Verifica o código"},
+const state = {
+  code: '',
+  event: null,
+  dj: {},
+  results: [],          // risultati iTunes correnti
+  queueKeys: new Map(), // songKey → { count, firstAt } delle richieste non ancora suonate
+  queueOrder: [],       // songKey ordinate per arrivo (come la vista DJ di default)
+  pending: null,        // brano nel foglio di conferma { title, artist, album, thumb, source }
+  tip: 0,
+  tipOther: false,
+  sent: null,           // { id, title, artist, tipIntent }
+  sentDoc: undefined,   // ultimo snapshot del documento inviato (null = eliminato)
 };
 
-function applyGuestLang(l){
-  const t=GUEST_T[l]||GUEST_T.en;
-  const s=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
-  s('g-request-title',t.requestTitle);
-  s('g-song-lbl',t.songLbl);
-  s('g-artist-lbl',t.artistLbl);
-  s('g-name-lbl',t.nameLbl);
-  s('g-tip-title',t.tipTitle);
-  s('g-tip-sub',t.tipSub);
-  s('g-skip-tip',t.skipTip);
-  s('g-send-btn',t.sendBtn);
-  s('g-write-lbl',t.writeLbl);
-  s('g-share-lbl',t.shareLbl);
-  s('s-title',t.successTitle);
-  s('s-sub',t.successSub);
-  s('s-another',t.anotherBtn);
-  s('nf-title',t.nfTitle);
-  s('nf-sub',t.nfSub);
+// ── Accesso ai dati (unico punto che parla con Firestore e con /api/search) ──
+let DB = null;
+const api = {
+  async findEvent(code) {
+    const snap = await DB.collection('events').where('code', '==', code).where('active', '==', true).limit(1).get();
+    if (snap.empty) return null;
+    const event = { id: snap.docs[0].id, ...snap.docs[0].data() };
+    const djDoc = await DB.collection('djs').doc(event.djUid).get();
+    return { event, dj: djDoc.data() || {} };
+  },
+  watchEvent(eventId, cb) {
+    return DB.collection('events').doc(eventId)
+      .onSnapshot((d) => cb(d.exists ? { id: d.id, ...d.data() } : null), () => {});
+  },
+  watchQueue(eventId, cb) {
+    return DB.collection('events').doc(eventId).collection('requests').where('played', '==', false)
+      .onSnapshot((s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {});
+  },
+  async addRequest(eventId, data) {
+    const ref = await DB.collection('events').doc(eventId).collection('requests').add(data);
+    return ref.id;
+  },
+  watchRequest(eventId, id, cb) {
+    return DB.collection('events').doc(eventId).collection('requests').doc(id)
+      .onSnapshot((d) => cb(d.exists ? { id: d.id, ...d.data() } : null), () => {});
+  },
+  watchSuggestions(eventId, cb) {
+    return DB.collection('events').doc(eventId).collection('suggestions').orderBy('votes', 'desc')
+      .onSnapshot((s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => {});
+  },
+  addSuggestion(eventId, data) { return DB.collection('events').doc(eventId).collection('suggestions').add(data); },
+  vote(eventId, id) {
+    return DB.collection('events').doc(eventId).collection('suggestions').doc(id).update({ votes: firebase.firestore.FieldValue.increment(1) });
+  },
+  async search(q, signal) {
+    const res = await fetch('/api/search?q=' + encodeURIComponent(q) + '&limit=12', { signal });
+    if (!res.ok) throw new Error('search ' + res.status);
+    const data = await res.json();
+    return data.results || [];
+  },
+};
+
+// ── Lingua ──
+function setLang(lang) {
+  UI.setDictionaries(I18N_GUEST, lang);
+  UI.storageSet('sr_lang', UI.lang);
+  $('lang').value = UI.lang;
+  UI.applyI18n();
+  document.title = 'SpinRequest — ' + t('requestTitle');
+  if (state.event) { renderHeader(); renderDjCard(); renderResults(); renderPlaylistRow(); }
+  if (state.sent) renderSent();
 }
 
-// ── SEARCH ──
-let searchTimer=null;
-let selectedTrack=null;
+// ── Viste ──
+function show(view) {
+  ['state-loading', 'state-error', 'view-request', 'view-sent'].forEach((id) => { $(id).hidden = id !== view; });
+  $('g-header').hidden = !state.event;
+  window.scrollTo(0, 0);
+}
 
-function setSrc(src){
-  currentSrc=src;
-  ['spotify','amazon','youtube','manual'].forEach(s=>{
-    const el=$('src-'+s);
-    if(el)el.classList.toggle('on',s===src);
+function showError(kind) {
+  const el = $('state-error');
+  const map = {
+    notfound: { icon: 'search', title: t('nfTitle'), body: t('nfBody', { code: state.code }) },
+    nocode: { icon: 'qr-code', title: t('noCodeTitle'), body: t('noCodeBody') },
+    network: { icon: 'wifi-off', title: t('netTitle'), body: t('netBody'), retry: true },
+    closed: { icon: 'clock', title: t('closedTitle'), body: t('closedBody') },
+  };
+  const m = map[kind];
+  el.innerHTML = `<div class="empty-icon">${icon(m.icon, 20)}</div>
+    <div><h1 class="title-md">${esc(m.title)}</h1><p class="text-secondary text-sm" style="margin-top:4px;max-width:36ch">${esc(m.body)}</p></div>
+    ${m.retry || kind === 'notfound' ? `<button type="button" class="btn btn-secondary" id="retry-btn">${icon('refresh-cw')}<span>${esc(t('retry'))}</span></button>` : ''}`;
+  const r = $('retry-btn');
+  if (r) r.addEventListener('click', () => { show('state-loading'); loadEvent(); });
+  el.dataset.kind = kind;
+  show('state-error');
+}
+
+function renderHeader() {
+  $('g-avatar').innerHTML = UI.avatarHtml(state.dj.djName, state.dj.photo);
+  $('g-dj-name').textContent = state.dj.djName || 'DJ';
+  $('g-event-name').textContent = [state.event.name, state.event.venue].filter(Boolean).join(' · ');
+}
+
+// ── Avvio ──
+async function loadEvent() {
+  try {
+    const found = await api.findEvent(state.code);
+    if (!found) return showError('notfound');
+    if (UI.eventExpired(found.event)) return showError('closed');
+    showEvent(found.event, found.dj);
+  } catch (e) {
+    console.error(e);
+    showError('network');
+  }
+}
+
+let unwatchQueue = null, unwatchEvent = null, closedTimer = null;
+// L'evento si chiude se il DJ lo spegne o alle 06:00 del giorno dopo: da quel momento
+// la pagina non permette più di inviare (le regole Firestore rifiutano comunque).
+function closeIfEnded(ev) {
+  if (ev && ev.active && !ev.archived && !UI.eventExpired(ev)) return false;
+  if (unwatchQueue) { unwatchQueue(); unwatchQueue = null; }
+  if (unwatchEvent) { unwatchEvent(); unwatchEvent = null; }
+  clearInterval(closedTimer);
+  if ($('sheet').open) $('sheet').close();
+  if ($('view-sent').hidden) showError('closed');
+  return true;
+}
+function showEvent(event, dj) {
+  state.event = event;
+  state.dj = dj || {};
+  renderHeader();
+  renderDjCard();
+  renderPlaylistRow();
+  $('tip-field').hidden = !state.dj.paypalLink;
+  if (unwatchQueue) unwatchQueue();
+  unwatchQueue = api.watchQueue(event.id, onQueue);
+  if (unwatchEvent) unwatchEvent();
+  unwatchEvent = api.watchEvent(event.id, (ev) => {
+    if (closeIfEnded(ev)) return;
+    state.event = ev;
   });
-  const searchArea=$('search-area');
-  const manualArea=$('manual-area');
-  if(src==='manual'){
-    if(searchArea)searchArea.style.display='none';
-    if(manualArea)manualArea.style.display='block';
-    clearSelection();
-  } else {
-    if(searchArea)searchArea.style.display='block';
-    if(manualArea)manualArea.style.display='none';
-    const si=$('searchInput');if(si)si.focus();
-  }
+  clearInterval(closedTimer);
+  closedTimer = setInterval(() => closeIfEnded(state.event), 60 * 1000);
+  show('view-request');
+  $('q').focus({ preventScroll: true });
 }
 
-function onSearchInput(val){
-  const clear=$('search-clear');
-  if(clear)clear.style.display=val?'block':'none';
+function onQueue(list) {
+  const groups = new Map();
+  list.forEach((r) => {
+    const k = UI.songKey(r.title, r.artist);
+    const g = groups.get(k) || { count: 0, firstAt: r.createdAt || '' };
+    g.count++;
+    if ((r.createdAt || '') < g.firstAt) g.firstAt = r.createdAt;
+    groups.set(k, g);
+  });
+  state.queueKeys = groups;
+  state.queueOrder = [...groups.entries()].sort((a, b) => a[1].firstAt.localeCompare(b[1].firstAt)).map(([k]) => k);
+  renderResults();
+  if (state.sent) renderSent();
+}
+
+function boot() {
+  UI.hydrateIcons();
+  const saved = UI.storageGet('sr_lang', '');
+  setLang(saved || (navigator.language || 'en').slice(0, 2));
+  $('g-name').value = UI.storageGet('sr_guest_name', '');
+
+  state.code = (new URLSearchParams(location.search).get('e') || '').trim().toUpperCase().slice(0, 12);
+  if (!state.code) return showError('nocode');
+  try {
+    firebase.initializeApp(FIREBASE_CONFIG);
+    DB = firebase.firestore();
+  } catch (e) {
+    console.error(e);
+    return showError('network');
+  }
+  loadEvent();
+}
+
+// ── Ricerca ──
+let searchTimer = null;
+let searchCtrl = null;
+let lastQuery = '';
+
+function setStatus(html) { $('search-status').innerHTML = html; }
+
+function onSearchInput() {
+  const q = $('q').value.trim();
+  $('q-clear').hidden = !$('q').value;
   clearTimeout(searchTimer);
-  if(!val.trim()){$('search-results').innerHTML='';return;}
-  searchTimer=setTimeout(()=>doSearch(val),450);
-}
-
-async function doSearch(q){
-  const spinner=$('search-spinner');
-  const resultsEl=$('search-results');
-  if(spinner)spinner.style.display='block';
-  if(resultsEl)resultsEl.innerHTML='';
-  try{
-    // Usa proxy Vercel per evitare blocchi CORS su mobile
-    const res=await fetch('/api/search?q='+encodeURIComponent(q)+'&limit=8');
-    const data=await res.json();
-    if(spinner)spinner.style.display='none';
-    renderResults(data.results||[]);
-  }catch(e){
-    if(spinner)spinner.style.display='none';
-    if(resultsEl)resultsEl.innerHTML='<div style="text-align:center;padding:12px;font-size:12px;color:var(--tx3)">Search unavailable — <span onclick="setSrc(\'manual\')" style="color:var(--ac2);cursor:pointer">type manually</span></div>';
-  }
-}
-
-function renderResults(tracks){
-  const el=$('search-results');if(!el)return;
-  if(!tracks.length){
-    el.innerHTML='<div style="text-align:center;padding:12px;font-size:12px;color:var(--tx3)">No results — <span onclick="setSrc(\'manual\')" style="color:var(--ac2);cursor:pointer">type manually</span></div>';
+  $('search-notice').innerHTML = '';
+  if (q.length < 2) {
+    if (searchCtrl) searchCtrl.abort();
+    state.results = [];
+    lastQuery = '';
+    renderResults();
+    setStatus('');
     return;
   }
-  window._searchTracks=tracks;
-  el.innerHTML=tracks.map((t,i)=>
-    '<div class="search-result" onclick="selectTrack('+i+')" id="result-'+i+'">'+
-      '<img src="'+(t.artworkUrl60||'')+'" class="search-result-thumb" width="44" height="44" onerror="this.style.display=\'none\'">'+
-      '<div class="search-result-info">'+
-        '<div class="search-result-title">'+(t.trackName||'—')+'</div>'+
-        '<div class="search-result-artist">'+(t.artistName||'—')+(t.collectionName?' · '+t.collectionName:'')+'</div>'+
-      '</div>'+
-      (t.previewUrl?'<button onclick="event.stopPropagation();playPreview(\''+t.previewUrl+'\',this)" style="background:none;border:none;color:var(--ac2);font-size:18px;cursor:pointer;flex-shrink:0;padding:4px">▶</button>':'')+
-    '</div>'
-  ).join('');
+  setStatus(`${icon('loader-circle', 16, 'spinner')}<span>${esc(t('searching'))}</span>`);
+  searchTimer = setTimeout(() => runSearch(q), 300);
 }
 
-let previewAudio=null;
-function playPreview(url,btn){
-  if(previewAudio){
-    previewAudio.pause();previewAudio=null;
-    document.querySelectorAll('.prv-btn-on').forEach(b=>{b.textContent='▶';b.classList.remove('prv-btn-on');});
-    if(btn.dataset.url===url){return;}
+async function runSearch(q) {
+  if (searchCtrl) searchCtrl.abort();
+  searchCtrl = new AbortController();
+  lastQuery = q;
+  try {
+    const results = await api.search(q, searchCtrl.signal);
+    if (q !== lastQuery) return;
+    state.results = results.filter((r) => r.trackName);
+    renderResults();
+    if (state.results.length) {
+      setStatus(`<span>${esc(t('searchHint'))}</span><span class="visually-hidden">${esc(t('resultsCount', { n: state.results.length }))}</span>`);
+    } else {
+      setStatus('');
+      $('search-notice').innerHTML = `<div class="notice notice-block">${icon('info', 16)}<span>${esc(t('noResults', { q }))} <button type="button" class="link-btn" data-manual>${esc(t('writeManual'))}</button></span></div>`;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    setStatus('');
+    state.results = [];
+    renderResults();
+    $('search-notice').innerHTML = `<div class="notice notice-error notice-block">${icon(navigator.onLine ? 'circle-alert' : 'wifi-off', 16)}
+      <span>${esc(navigator.onLine ? t('searchError') : t('offlineSend').split('.')[0] + '.')}
+      <span style="display:flex;gap:16px;margin-top:8px"><button type="button" class="link-btn" data-retry-search>${esc(t('retry'))}</button><button type="button" class="link-btn" data-manual>${esc(t('writeManual'))}</button></span></span></div>`;
   }
-  previewAudio=new Audio(url);
-  btn.dataset.url=url;
-  previewAudio.play().catch(()=>{});
-  btn.textContent='⏹';btn.classList.add('prv-btn-on');
-  previewAudio.onended=()=>{btn.textContent='▶';btn.classList.remove('prv-btn-on');previewAudio=null;};
 }
 
-function selectTrack(idx){
-  const tracks=window._searchTracks||[];
-  const t=tracks[idx];if(!t)return;
-  selectedTrack={title:t.trackName||'',artist:t.artistName||'',album:t.collectionName||'',thumb:t.artworkUrl100||t.artworkUrl60||''};
-  const sel=$('selected-song');
-  if(sel)sel.style.display='block';
-  const thumb=$('sel-thumb');
-  if(thumb&&selectedTrack.thumb){thumb.src=selectedTrack.thumb;thumb.style.display='block';}
-  $('sel-title').textContent=selectedTrack.title;
-  $('sel-artist').textContent=selectedTrack.artist+(selectedTrack.album?' · '+selectedTrack.album:'');
-  $('search-results').innerHTML='';
-  $('searchInput').value='';
-  $('search-clear').style.display='none';
-  if(previewAudio){previewAudio.pause();previewAudio=null;}
+function renderResults() {
+  const el = $('results');
+  el.innerHTML = state.results.map((r, i) => {
+    const queued = state.queueKeys.get(UI.songKey(r.trackName, r.artistName));
+    const preview = UI.safeUrl(r.previewUrl, ['https:']);
+    return `<li>
+      <button type="button" class="result" data-pick="${i}">
+        <span class="art">${UI.artHtml(r.artworkUrl100 || r.artworkUrl60)}</span>
+        <span class="result-text">
+          <span class="result-title truncate" style="display:block">${esc(r.trackName)}</span>
+          <span class="result-artist truncate" style="display:block">${esc(r.artistName || '')}</span>
+          ${queued ? `<span class="badge badge-accent">${icon('list-music', 12)}${esc(t('inQueueBadge'))} · ${queued.count}×</span>` : ''}
+        </span>
+      </button>
+      ${preview ? `<button type="button" class="preview-btn" data-preview="${i}" aria-pressed="${playingIndex === i}" aria-label="${esc(playingIndex === i ? t('stopPreview') : t('preview'))}">${icon(playingIndex === i ? 'square' : 'play', 20)}</button>` : ''}
+    </li>`;
+  }).join('');
 }
 
-function clearSelection(){
-  selectedTrack=null;
-  const sel=$('selected-song');if(sel)sel.style.display='none';
+// ── Anteprima audio ──
+let audio = null;
+let playingIndex = -1;
+function stopPreview() {
+  if (audio) { audio.pause(); audio = null; }
+  playingIndex = -1;
+}
+function togglePreview(i) {
+  const was = playingIndex;
+  stopPreview();
+  if (was !== i) {
+    const src = UI.safeUrl(state.results[i].previewUrl, ['https:']);
+    if (src) {
+      audio = new Audio(src);
+      audio.play().catch(() => {});
+      audio.onended = () => { stopPreview(); renderResults(); };
+      playingIndex = i;
+    }
+  }
+  renderResults();
 }
 
-function clearSearch(){
-  $('searchInput').value='';
-  $('search-results').innerHTML='';
-  $('search-clear').style.display='none';
-  if(previewAudio){previewAudio.pause();previewAudio=null;}
+// ── Foglio di conferma ──
+function openSheet(song) {
+  stopPreview();
+  renderResults();
+  state.pending = song; // null = inserimento manuale
+  state.tip = 0;
+  state.tipOther = false;
+  const manual = !song;
+  $('sheet-title').textContent = manual ? t('manualTitle') : t('confirmTitle');
+  $('sheet-song').hidden = manual;
+  $('sheet-manual').hidden = !manual;
+  $('send-notice').innerHTML = '';
+  if (song) {
+    $('sheet-song').innerHTML = `<span class="art">${UI.artHtml(song.thumb, 24)}</span>
+      <span style="min-width:0"><span class="song-preview-title" style="display:block">${esc(song.title)}</span>
+      <span class="song-preview-artist" style="display:block">${esc([song.artist, song.album].filter(Boolean).join(' · '))}</span></span>`;
+  } else {
+    $('m-title').value = $('q').value.trim();
+    $('m-artist').value = '';
+  }
+  renderTipChips();
+  updateDuplicate();
+  UI.openDialog($('sheet'));
+  if (manual) $('m-title').focus(); else $('send-btn').focus();
 }
 
-function setTip(amt){
-  selectedTip=amt;
-  document.querySelectorAll('.tip-btn').forEach(b=>{
-    b.style.background=b.onclick&&b.onclick.toString().includes('('+amt+')')?'var(--ac)':'var(--bg3)';
-    b.style.color=b.onclick&&b.onclick.toString().includes('('+amt+')')?'#fff':'var(--tx)';
-  });
+function currentSong() {
+  if (state.pending) return state.pending;
+  return { title: $('m-title').value.trim(), artist: $('m-artist').value.trim(), album: '', thumb: '', source: 'manual' };
 }
 
+function updateDuplicate() {
+  const s = currentSong();
+  const g = s.title ? state.queueKeys.get(UI.songKey(s.title, s.artist)) : null;
+  const msg = g ? (g.count === 1 ? t('alreadyQueuedOne') : t('alreadyQueued', { n: g.count })) : '';
+  $('dup-notice').innerHTML = g ? `<div class="notice notice-info">${icon('list-music', 16)}<span>${esc(msg)}</span></div>` : '';
+  $('send-btn').textContent = g ? t('sendAgainBtn') : t('sendBtn');
+}
+
+function renderTipChips() {
+  const chips = [[0, t('tipNone')], ...TIP_AMOUNTS.map((a) => [a, UI.money(a)]), ['other', t('tipOther')]];
+  $('tip-chips').innerHTML = chips.map(([v, label]) => {
+    const on = v === 'other' ? state.tipOther : !state.tipOther && state.tip === v;
+    return `<button type="button" class="chip" data-tip="${v}" aria-pressed="${on}">${esc(label)}</button>`;
+  }).join('');
+  $('tip-other-wrap').hidden = !state.tipOther;
+}
+
+function tipIntent() {
+  if (!state.dj.paypalLink) return 0;
+  const v = state.tipOther ? Number($('tip-other').value) : state.tip;
+  return Number.isFinite(v) && v > 0 ? Math.min(Math.round(v * 100) / 100, 500) : 0;
+}
+
+function sendNotice(kind, msg) {
+  $('send-notice').innerHTML = msg ? `<div class="notice notice-${kind}">${icon(kind === 'error' ? 'circle-alert' : 'clock', 16)}<span>${esc(msg)}</span></div>` : '';
+}
+
+let sending = false;
+async function sendRequest(e) {
+  e.preventDefault();
+  if (sending) return;
+  const song = currentSong();
+  if (!song.title) { sendNotice('error', t('needTitle')); $('m-title').focus(); return; }
+  if (state.tipOther && !tipIntent()) { sendNotice('error', t('invalidAmount')); $('tip-other').focus(); return; }
+  if (!navigator.onLine) { sendNotice('error', t('offlineSend')); return; }
+  if (closeIfEnded(state.event)) return;
+
+  const guestName = $('g-name').value.trim().slice(0, 100);
+  const data = {
+    title: song.title.slice(0, 200),
+    artist: (song.artist || '').slice(0, 200),
+    album: (song.album || '').slice(0, 300),
+    thumb: UI.safeUrl(song.thumb, ['https:']).slice(0, 500),
+    source: song.source,
+    guestName,
+    tipIntent: tipIntent(),
+    played: false,
+    createdAt: new Date().toISOString(),
+  };
+
+  sending = true;
+  $('sheet').dataset.busy = '1';
+  sendNotice('', '');
+  UI.setBusy($('send-btn'), true);
+  // Firestore tiene in coda le scritture finché non arriva la conferma: se tarda
+  // lo diciamo, ma non proponiamo di reinviare (creerebbe un doppione).
+  const slow = setTimeout(() => sendNotice('info', t('slowSend')), 6000);
+  try {
+    const id = await api.addRequest(state.event.id, data);
+    UI.storageSet('sr_guest_name', guestName);
+    state.sent = { id, title: data.title, artist: data.artist, tipIntent: data.tipIntent };
+    state.sentDoc = undefined;
+    $('sheet').close();
+    watchSent();
+    renderSent();
+    show('view-sent');
+  } catch (err) {
+    console.error(err);
+    sendNotice('error', navigator.onLine ? t('sendError') : t('offlineSend'));
+  } finally {
+    clearTimeout(slow);
+    sending = false;
+    delete $('sheet').dataset.busy;
+    UI.setBusy($('send-btn'), false);
+  }
+}
+
+// ── Inviata: stato in tempo reale della richiesta ──
+let unwatchSent = null;
+function watchSent() {
+  if (unwatchSent) unwatchSent();
+  unwatchSent = api.watchRequest(state.event.id, state.sent.id, (doc) => { state.sentDoc = doc; renderSent(); });
+}
+
+function renderSent() {
+  const s = state.sent;
+  $('sent-song').textContent = [s.title, s.artist].filter(Boolean).join(' — ');
+  let status;
+  if (state.sentDoc === null) status = [icon('info', 20), t('sentRemoved')];
+  else if (state.sentDoc && state.sentDoc.played) status = [icon('circle-check', 20), t('sentPlayed')];
+  else {
+    const pos = state.queueOrder.indexOf(UI.songKey(s.title, s.artist)) + 1;
+    status = pos > 0 ? [icon('list-music', 20), t('sentQueue', { pos })] : [icon('clock', 20), t('sentWaiting')];
+  }
+  $('sent-status').innerHTML = status[0] + `<span>${esc(status[1])}</span>`;
+  const pay = s.tipIntent && state.dj.paypalLink
+    ? `<button type="button" class="btn btn-accent btn-lg btn-block" id="pay-btn">${icon('hand-coins', 20)}<span>${esc(t('payTip', { amount: UI.money(s.tipIntent) }))}</span></button>` : '';
+  $('sent-actions').innerHTML = pay +
+    `<button type="button" class="btn ${pay ? 'btn-secondary' : 'btn-accent'} btn-lg btn-block" id="another-btn">${icon('search', 20)}<span>${esc(t('anotherBtn'))}</span></button>`;
+}
+
+function backToSearch() {
+  if (unwatchSent) { unwatchSent(); unwatchSent = null; }
+  state.sent = null;
+  state.pending = null;
+  state.results = [];
+  $('q').value = '';
+  $('q-clear').hidden = true;
+  $('search-notice').innerHTML = '';
+  setStatus('');
+  renderResults();
+  show('view-request');
+  $('q').focus({ preventScroll: true });
+}
+
+// ── PayPal ──
 function buildPaypalUrl(paypal, amt) {
-  const base = paypal.replace(/\/$/, '');
-  // paypal.me/username → append /amount
-  if (base.includes('paypal.me/')) {
-    return base + '/' + amt;
-  }
-  // paypal.com/ncp/payment/TOKEN or other direct link → append ?amount=
-  if (base.includes('paypal.com/ncp/payment/') || base.includes('paypal.com/paypalme/')) {
-    return base + '?amount=' + amt + '&currencyCode=EUR';
-  }
-  // Generic PayPal link → just open as-is
+  const base = UI.safeUrl(paypal, ['https:']).replace(/\/$/, '');
+  if (!base) return '';
+  if (base.includes('paypal.me/')) return base + '/' + amt;
+  if (base.includes('paypal.com/ncp/payment/') || base.includes('paypal.com/paypalme/')) return base + '?amount=' + amt + '&currencyCode=EUR';
   return base;
 }
-
-function openTip(amt){
-  setTip(amt);
-  const paypal=window._djData?.paypalLink||'';
-  if(!paypal){toast('PayPal non configurato');return;}
-  window.open(buildPaypalUrl(paypal, amt),'_blank');
+function openPaypal(amount) {
+  const url = buildPaypalUrl(state.dj.paypalLink || '', amount);
+  if (!url) return UI.toast(t('paypalMissing'), { tone: 'error' });
+  window.open(url, '_blank', 'noopener');
 }
 
-function openTipCustom(){
-  const amt=parseFloat(document.getElementById('customTip')?.value||0);
-  if(!amt||amt<1){toast('Inserisci un importo');return;}
-  const paypal=window._djData?.paypalLink||'';
-  if(!paypal){toast('PayPal non configurato');return;}
-  window.open(buildPaypalUrl(paypal, amt),'_blank');
+// ── Scheda DJ ──
+function cleanHandle(val) {
+  if (!val) return '';
+  try {
+    const u = new URL(/^https?:\/\//.test(val) ? val : 'https://x.com/' + val.replace(/^@/, ''));
+    return (u.pathname.split('/').filter(Boolean)[0] || '').replace(/^@/, '');
+  } catch (e) {
+    return String(val).replace('@', '').split(/[?&#\s/]/)[0];
+  }
 }
 
-async function sendRequest(){
-  // Get song info from selected track or manual input
-  let title='', artist='', thumb='', album='';
-  if(selectedTrack){
-    title=selectedTrack.title;
-    artist=selectedTrack.artist;
-    thumb=selectedTrack.thumb||'';
-    album=selectedTrack.album||'';
-  } else if(currentSrc==='manual'){
-    title=($('songTitle')?.value||'').trim();
-    artist=($('songArtist')?.value||'').trim();
+function renderDjCard() {
+  const d = state.dj;
+  const contacts = [];
+  if (d.phone) contacts.push(['phone', t('phone'), d.phone, 'tel:' + d.phone.replace(/[^\d+]/g, '')]);
+  if (d.email) contacts.push(['mail', t('email'), d.email, 'mailto:' + d.email]);
+  const site = UI.safeUrl(d.website);
+  if (site) contacts.push(['globe', t('website'), site.replace(/^https?:\/\//, '').replace(/\/$/, ''), site]);
+
+  const ig = cleanHandle(d.instagram);
+  const tt = cleanHandle(d.tiktok);
+  const sc = UI.safeUrl(d.soundcloud);
+  const social = [];
+  if (ig) social.push(['instagram', 'Instagram', 'https://instagram.com/' + encodeURIComponent(ig)]);
+  if (tt) social.push(['music', 'TikTok', 'https://www.tiktok.com/@' + encodeURIComponent(tt)]);
+  if (sc) social.push(['link', /mixcloud/.test(sc) ? 'Mixcloud' : 'SoundCloud', sc]);
+
+  $('dj-card').innerHTML = `
+    <div class="dj-top">
+      <div class="avatar">${UI.avatarHtml(d.djName, d.photo)}</div>
+      <div style="min-width:0"><div class="title-md truncate">${esc(d.djName || 'DJ')}</div>
+      ${state.event.genre ? `<div class="text-sm text-secondary truncate">${esc(state.event.genre)}</div>` : ''}</div>
+    </div>
+    ${d.bio ? `<p class="dj-bio">${esc(d.bio)}</p>` : ''}
+    ${contacts.length ? `<div class="contacts">${contacts.map(([ic, label, value, href]) => `
+      <a class="contact" href="${esc(href)}" ${ic === 'globe' ? 'target="_blank" rel="noopener"' : ''}>${icon(ic, 20)}
+        <span style="min-width:0"><span class="contact-label" style="display:block">${esc(label)}</span><span class="contact-value truncate" style="display:block">${esc(value)}</span></span></a>`).join('')}</div>` : ''}
+    <div class="actions-grid">
+      ${social.map(([ic, label, href]) => `<a class="btn btn-secondary" href="${esc(href)}" target="_blank" rel="noopener">${icon(ic, 16)}<span>${esc(label)}</span></a>`).join('')}
+      ${contacts.length ? `<button type="button" class="btn btn-secondary" id="vcard-btn">${icon('contact', 16)}<span>${esc(t('saveContact'))}</span></button>` : ''}
+      <button type="button" class="btn btn-secondary" id="share-btn">${icon('share-2', 16)}<span>${esc(t('share'))}</span></button>
+    </div>`;
+}
+
+function vcardEscape(s) { return String(s).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n'); }
+function saveVCard() {
+  const d = state.dj;
+  const lines = ['BEGIN:VCARD', 'VERSION:3.0', 'FN:' + vcardEscape(d.djName || 'DJ'),
+    d.phone ? 'TEL:' + vcardEscape(d.phone) : '', d.email ? 'EMAIL:' + vcardEscape(d.email) : '',
+    UI.safeUrl(d.website) ? 'URL:' + UI.safeUrl(d.website) : '',
+    d.instagram ? 'X-SOCIALPROFILE;type=instagram:https://instagram.com/' + cleanHandle(d.instagram) : '',
+    d.tiktok ? 'X-SOCIALPROFILE;type=tiktok:https://www.tiktok.com/@' + cleanHandle(d.tiktok) : '',
+    'END:VCARD'].filter(Boolean);
+  UI.downloadFile((d.djName || 'DJ').replace(/[^\w-]+/g, '_') + '.vcf', lines.join('\r\n'), 'text/vcard');
+}
+
+async function share() {
+  const text = t('shareText', { dj: state.dj.djName || 'DJ' });
+  if (navigator.share) {
+    try { await navigator.share({ text, url: location.href }); } catch (e) { /* annullato */ }
   } else {
-    // No selection yet — check search input
-    const si=$('searchInput');
-    if(si&&si.value.trim()){
-      toast('Select a song from the results or switch to manual');
-      return;
-    }
-    title=($('songTitle')?.value||'').trim();
-    artist=($('songArtist')?.value||'').trim();
-  }
-
-  if(!title){toast('Please enter or select a song');return;}
-  if(!DB||!currentEvent){toast('Not connected');return;}
-
-  const btn=$('g-send-btn');
-  if(btn){btn.textContent='Sending...';btn.disabled=true;}
-
-  const customTip=parseFloat($('customTip')?.value||0)||0;
-  const tip=customTip||selectedTip||0;
-
-  try{
-    await DB.collection('events').doc(currentEvent.id).collection('requests').add({
-      title,artist,album,thumb,
-      guestName:$('guestName')?.value.trim()||'',
-      source:currentSrc,
-      tip,
-      played:false,
-      createdAt:new Date().toISOString()
-    });
-    $('loading').style.display='none';
-    $('main').style.display='none';
-    $('success').style.display='flex';
-  }catch(e){
-    toast('Error: '+e.message);
-    if(btn){btn.textContent=GUEST_T[currentLang||'en']?.sendBtn||'Send request';btn.disabled=false;}
+    try { await navigator.clipboard.writeText(location.href); UI.toast(location.host, { tone: 'success' }); } catch (e) { /* niente */ }
   }
 }
 
-function resetForm(){
-  $('songTitle').value='';
-  $('songArtist').value='';
-  $('guestName').value='';
-  if($('customTip'))$('customTip').value='';
-  selectedTip=0;
-  $('success').style.display='none';
-  $('main').style.display='block';
+// ── Playlist condivisa ──
+const PLATFORM = { spotify: 'Spotify', amazon: 'Amazon Music' };
+function renderPlaylistRow() {
+  const ev = state.event;
+  const on = ev.collabEnabled && ev.playlistLink;
+  $('playlist-section').hidden = !on;
+  if (on) $('playlist-sub').textContent = t('playlistSub', { platform: PLATFORM[ev.playlistPlatform] || 'Spotify' });
 }
 
-function buildDjCard(djData){
-  window._djData=djData;
-  const av=$('dj-avatar-g');
-  if(av){
-    if(djData.photo)av.innerHTML=`<img src="${djData.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.parentElement.textContent='DJ'">`;
-    else if(djData.djName)av.textContent=djData.djName.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
-  }
-  const bio=$('g-dj-bio');if(bio&&djData.bio){bio.textContent=djData.bio;bio.style.display='block';}
-  const hasCont=djData.phone||djData.email||djData.website;
-  if(hasCont){
-    $('dj-contacts').style.display='block';
-    if(djData.phone){const e=$('c-phone');e.style.display='flex';e.href='tel:'+djData.phone;$('c-phone-val').textContent=djData.phone;}
-    if(djData.email){const e=$('c-email');e.style.display='flex';e.href='mailto:'+djData.email;$('c-email-val').textContent=djData.email;}
-    if(djData.website){const e=$('c-web');e.style.display='flex';e.href=djData.website;$('c-web-val').textContent=djData.website.replace(/^https?:\/\//,'');}
-  }
-  const container=$('social-btns');if(!container)return;
-  let h='';
-  // Extract clean username from full URL or @handle
-  function cleanHandle(val){
-    if(!val) return '';
-    try{
-      const u=new URL(val.startsWith('http')?val:'https://'+val);
-      const parts=u.pathname.split('/').filter(Boolean);
-      return parts[0]||val;
-    }catch(e){ return val.replace('@','').split(/[?&#\s]/)[0]; }
-  }
-  const igHandle=cleanHandle(djData.instagram);
-  const ttHandle=cleanHandle(djData.tiktok);
-
-  if(igHandle)h+=`<a href="https://instagram.com/${igHandle}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(225,48,108,.4);background:rgba(225,48,108,.1);font-size:12px;text-decoration:none;color:#E1306C"><span>📸</span> Follow</a>`;
-  if(ttHandle)h+=`<a href="https://tiktok.com/@${ttHandle}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(105,201,208,.4);background:rgba(105,201,208,.1);font-size:12px;text-decoration:none;color:#69C9D0"><span>🎵</span> Follow</a>`;
-  if(djData.soundcloud)h+=`<a href="${djData.soundcloud}" target="_blank" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid rgba(255,85,0,.4);background:rgba(255,85,0,.1);font-size:12px;text-decoration:none;color:#ff5500"><span>☁️</span> Listen</a>`;
-  if(hasCont)h+=`<button onclick="saveVCard()" style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:20px;border:1px solid var(--b2);background:rgba(255,255,255,.05);font-size:12px;cursor:pointer;color:var(--tx2)">💾 Save contact</button>`;
-  container.innerHTML=h;
-  buildShareBtns(djData);
+let unwatchSugg = null;
+function openPlaylist() {
+  const ev = state.event;
+  const link = UI.safeUrl(ev.playlistLink, ['https:']);
+  const m = ev.playlistPlatform === 'spotify' && link.match(/open\.spotify\.com\/playlist\/([a-zA-Z0-9]+)/);
+  $('pl-embed').innerHTML = m
+    ? `<iframe src="https://open.spotify.com/embed/playlist/${m[1]}?utm_source=generator&theme=0" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Spotify"></iframe>`
+    : link ? `<a class="btn btn-secondary btn-lg btn-block" href="${esc(link)}" target="_blank" rel="noopener">${icon('external-link')}<span>${esc(t('openOn', { platform: PLATFORM[ev.playlistPlatform] || 'Spotify' }))}</span></a>`
+    : UI.emptyState({ icon: 'list-music', title: t('noPlaylist'), small: true });
+  if (unwatchSugg) unwatchSugg();
+  unwatchSugg = api.watchSuggestions(ev.id, renderSuggestions);
+  UI.openDialog($('playlist-dialog'));
 }
 
-function saveVCard(){
-  const d=window._djData||{};
-  const v=['BEGIN:VCARD','VERSION:3.0','FN:'+(d.djName||'DJ'),
-    d.phone?'TEL:'+d.phone:'',d.email?'EMAIL:'+d.email:'',
-    d.website?'URL:'+d.website:'',
-    d.instagram?'X-SOCIALPROFILE;type=instagram:@'+cleanHandle(d.instagram):'',
-    d.tiktok?'X-SOCIALPROFILE;type=tiktok:@'+d.tiktok:'',
-    'END:VCARD'].filter(Boolean).join('\n');
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([v],{type:'text/vcard'}));
-  a.download=(d.djName||'DJ').replace(/\s+/g,'_')+'.vcf';
-  a.click();URL.revokeObjectURL(a.href);
+function votedMap() {
+  try { return JSON.parse(UI.storageGet('voted_' + state.event.id, '{}')) || {}; } catch (e) { return {}; }
 }
 
-function buildShareBtns(djData){
-  const el=$('share-btns');if(!el)return;
-  let h='';
-  if(djData.instagram)h+=`<a href="https://www.instagram.com/" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:20px;border:1px solid var(--b2);background:rgba(255,255,255,.05);font-size:11px;text-decoration:none;color:var(--tx2)"><span>📸</span> Story</a>`;
-  if(djData.tiktok)h+=`<a href="https://www.tiktok.com/" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:20px;border:1px solid var(--b2);background:rgba(255,255,255,.05);font-size:11px;text-decoration:none;color:var(--tx2)"><span>🎵</span> TikTok</a>`;
-  if(navigator.share)h+=`<button onclick="navigator.share({text:'Check out '+($('g-dj-name')?.textContent||'this DJ')+'! 🎧',url:location.href}).catch(()=>{})" style="display:inline-flex;align-items:center;gap:4px;padding:7px 12px;border-radius:20px;border:1px solid var(--b2);background:rgba(255,255,255,.05);font-size:11px;cursor:pointer;color:var(--tx2)"><span>🔗</span> Share</button>`;
-  el.innerHTML=h;
+function renderSuggestions(list) {
+  const voted = votedMap();
+  $('sugg-list').innerHTML = list.length ? list.map((s) => `
+    <li class="sugg">
+      <div class="sugg-text"><div class="truncate" style="font-weight:600">${esc(s.text)}</div>
+      <div class="text-xs text-secondary">${esc(t('suggestBy', { name: s.guestName || t('guest') }))}</div></div>
+      <button type="button" class="btn btn-secondary vote" data-vote="${esc(s.id)}" aria-pressed="${!!voted[s.id]}" aria-label="${esc(voted[s.id] ? t('voted') : t('vote'))}">
+        ${icon('thumbs-up', 16)}<span class="mono">${Number(s.votes) || 0}</span></button>
+    </li>`).join('') : `<li>${UI.emptyState({ icon: 'list-music', title: t('suggestEmpty'), small: true })}</li>`;
 }
 
-function buildSocialBtns(djData){buildDjCard(djData);}
-
-async function boot(){
-  const lang=localStorage.getItem('sr_lang')||navigator.language.split('-')[0]||'en';
-  currentLang=GUEST_T[lang]?lang:'en';
-  applyGuestLang(currentLang);
-
-  const params=new URLSearchParams(location.search);
-  const code=params.get('e');
-  if(!code){$('loading').style.display='none';$('notfound').style.display='flex';return;}
-
-  if(FIREBASE_CONFIG.apiKey==='PLACEHOLDER'){
-    // Demo mode
-    $('loading').style.display='none';
-    $('g-dj-name').textContent='DJ Marco (Demo)';
-    $('g-event-name').textContent='Summer Night Party';
-    $('main').style.display='block';
-    return;
-  }
-
-  try{
-    firebase.initializeApp(FIREBASE_CONFIG);
-    DB=firebase.firestore();
-    const snap=await DB.collection('events').where('code','==',code).where('active','==',true).limit(1).get();
-    if(snap.empty){$('loading').style.display='none';$('notfound').style.display='flex';return;}
-    currentEvent={id:snap.docs[0].id,...snap.docs[0].data()};
-
-    // Load DJ profile
-    const djDoc=await DB.collection('djs').doc(currentEvent.djUid).get();
-    const djData=djDoc.data()||{};
-
-    $('g-dj-name').textContent=djData.djName||'DJ';
-    $('g-event-name').textContent=currentEvent.name||'';
-    $('dj-avatar-g').textContent=(djData.djName||'DJ').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
-
-    if(djData.paypalLink)$('tip-section').style.display='block';
-    buildSocialBtns(djData);
-
-    // Show playlist banner if event has collab playlist
-    if(currentEvent.collabEnabled && currentEvent.playlistLink){
-      const banner=$('playlist-banner');
-      if(banner) banner.style.display='block';
-      const sub=$('playlist-banner-sub');
-      if(sub) sub.textContent='Ascolta e suggerisci brani · '+(currentEvent.playlistPlatform==='amazon'?'Amazon Music':'Spotify');
-    }
-
-    $('loading').style.display='none';
-    $('main').style.display='block';
-  }catch(e){
-    console.error(e);
-    $('loading').style.display='none';
-    $('notfound').style.display='flex';
-  }
-}
-
-
-// ── PLAYLIST CONDIVISA ──
-let _suggestionsListener = null;
-
-function showPlaylistModal() {
-  const modal = $('playlist-modal');
-  if (!modal) return;
-  modal.style.display = 'block';
-  document.body.style.overflow = 'hidden';
-
-  const embed = $('pl-embed');
-  const ev = currentEvent;
-  if (embed && ev?.playlistLink) {
-    if (ev.playlistPlatform === 'spotify') {
-      const m = ev.playlistLink.match(/playlist\/([a-zA-Z0-9]+)/);
-      embed.innerHTML = m
-        ? `<iframe src="https://open.spotify.com/embed/playlist/${m[1]}?utm_source=generator&theme=0" width="100%" height="352" frameborder="0" allowfullscreen allow="autoplay;clipboard-write;encrypted-media;fullscreen;picture-in-picture" style="border-radius:12px"></iframe>`
-        : `<a href="${ev.playlistLink}" target="_blank" style="color:var(--ac2);padding:16px;display:block">Apri su Spotify ↗</a>`;
-    } else {
-      embed.innerHTML = `<a href="${ev.playlistLink}" target="_blank" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:18px;background:rgba(0,168,224,.1);border:1px solid rgba(0,168,224,.3);border-radius:12px;color:#00A8E0;font-weight:600;text-decoration:none;font-size:15px">🎶 Apri playlist su Amazon Music</a>`;
-    }
-  } else if (embed) {
-    embed.innerHTML = '<div style="text-align:center;padding:20px;color:var(--tx3)">Nessuna playlist collegata</div>';
-  }
-
-  if (_suggestionsListener) { _suggestionsListener(); _suggestionsListener = null; }
-  _suggestionsListener = DB.collection('events').doc(currentEvent.id)
-    .collection('suggestions').orderBy('votes', 'desc')
-    .onSnapshot(snap => renderSuggestions(snap.docs.map(d => ({id:d.id,...d.data()}))));
-}
-
-function hidePlaylistModal() {
-  const modal = $('playlist-modal');
-  if (modal) modal.style.display = 'none';
-  document.body.style.overflow = '';
-  if (_suggestionsListener) { _suggestionsListener(); _suggestionsListener = null; }
-}
-
-function renderSuggestions(suggs) {
-  const el = $('suggestions-list');
-  if (!el) return;
-  if (!suggs.length) { el.innerHTML = '<div style="text-align:center;padding:20px;color:var(--tx3);font-size:13px">Sii il primo a suggerire!</div>'; return; }
-  const votedKey = 'voted_' + currentEvent.id;
-  const voted = JSON.parse(localStorage.getItem(votedKey) || '{}');
-  el.innerHTML = suggs.map(s => `
-    <div style="display:flex;align-items:center;gap:10px;padding:12px;background:var(--bg1);border:1px solid var(--b);border-radius:var(--rs);margin-bottom:8px">
-      <div style="flex:1;min-width:0">
-        <div style="font-size:14px;font-weight:600">${s.text||''}</div>
-        <div style="font-size:11px;color:var(--tx2);margin-top:2px">da ${s.guestName||'Ospite'}</div>
-      </div>
-      <button onclick="voteSuggestion('${s.id}')"
-        style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 12px;border-radius:var(--rs);border:1px solid ${voted[s.id]?'var(--ac)':'var(--b)'};background:${voted[s.id]?'var(--acb)':'var(--bg2)'};cursor:pointer;flex-shrink:0">
-        <span style="font-size:16px">${voted[s.id]?'👍':'🤍'}</span>
-        <span style="font-size:13px;font-weight:700;color:var(--ac2)">${s.votes||0}</span>
-      </button>
-    </div>`).join('');
-}
-
-async function submitSuggestion() {
-  const input = $('suggest-input');
-  const text = input?.value.trim();
-  if (!text) { toast('Inserisci un brano'); return; }
-  const guestName = $('g-name')?.value.trim() || localStorage.getItem('sr_guest_name') || 'Ospite';
+async function submitSuggestion(e) {
+  e.preventDefault();
+  const text = $('sugg-input').value.trim().slice(0, 200);
+  if (!text) return;
   try {
-    await DB.collection('events').doc(currentEvent.id).collection('suggestions').add({
-      text, guestName, votes: 0, createdAt: new Date().toISOString()
-    });
-    input.value = '';
-    toast('✅ Suggerimento inviato!');
-  } catch(e) { toast('Errore: ' + e.message); }
+    await api.addSuggestion(state.event.id, { text, guestName: ($('g-name').value.trim() || UI.storageGet('sr_guest_name', '') || t('guest')).slice(0, 100), votes: 0, createdAt: new Date().toISOString() });
+    $('sugg-input').value = '';
+    UI.toast(t('suggestSent'), { tone: 'success' });
+  } catch (err) {
+    UI.toast(t('sendError'), { tone: 'error' });
+  }
 }
 
-async function voteSuggestion(suggId) {
-  const votedKey = 'voted_' + currentEvent.id;
-  const voted = JSON.parse(localStorage.getItem(votedKey) || '{}');
-  if (voted[suggId]) { toast('Hai già votato'); return; }
+async function vote(id) {
+  const voted = votedMap();
+  if (voted[id]) return UI.toast(t('votedAlready'));
   try {
-    await DB.collection('events').doc(currentEvent.id).collection('suggestions').doc(suggId)
-      .update({ votes: firebase.firestore.FieldValue.increment(1) });
-    voted[suggId] = true;
-    localStorage.setItem(votedKey, JSON.stringify(voted));
-  } catch(e) { toast('Errore: ' + e.message); }
+    await api.vote(state.event.id, id);
+    voted[id] = true;
+    UI.storageSet('voted_' + state.event.id, JSON.stringify(voted));
+  } catch (err) {
+    UI.toast(t('sendError'), { tone: 'error' });
+  }
 }
 
-window.addEventListener('DOMContentLoaded',boot);
+// ── Eventi ──
+$('q').addEventListener('input', onSearchInput);
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(searchTimer); const q = $('q').value.trim(); if (q.length >= 2) runSearch(q); } });
+$('q-clear').addEventListener('click', () => { $('q').value = ''; stopPreview(); onSearchInput(); $('q').focus(); });
+$('results').addEventListener('click', (e) => {
+  const pick = e.target.closest('[data-pick]');
+  if (pick) {
+    const r = state.results[Number(pick.dataset.pick)];
+    return openSheet({ title: r.trackName || '', artist: r.artistName || '', album: r.collectionName || '', thumb: r.artworkUrl100 || r.artworkUrl60 || '', source: 'search' });
+  }
+  const prev = e.target.closest('[data-preview]');
+  if (prev) togglePreview(Number(prev.dataset.preview));
+});
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-manual]')) openSheet(null);
+  if (e.target.closest('[data-retry-search]')) { const q = $('q').value.trim(); if (q.length >= 2) runSearch(q); }
+  const tip = e.target.closest('[data-tip]');
+  if (tip) {
+    state.tipOther = tip.dataset.tip === 'other';
+    if (!state.tipOther) state.tip = Number(tip.dataset.tip);
+    renderTipChips();
+    if (state.tipOther) $('tip-other').focus();
+  }
+  if (e.target.closest('#vcard-btn')) saveVCard();
+  if (e.target.closest('#share-btn')) share();
+  if (e.target.closest('#pay-btn')) openPaypal(state.sent.tipIntent);
+  if (e.target.closest('#another-btn')) backToSearch();
+  const v = e.target.closest('[data-vote]');
+  if (v) vote(v.dataset.vote);
+});
+$('manual-open').addEventListener('click', () => openSheet(null));
+$('m-title').addEventListener('input', updateDuplicate);
+$('m-artist').addEventListener('input', updateDuplicate);
+$('sheet-form').addEventListener('submit', sendRequest);
+$('sheet-close').addEventListener('click', () => { if (!sending) $('sheet').close(); });
+$('sheet').addEventListener('cancel', (e) => { if (sending) e.preventDefault(); });
+$('playlist-open').addEventListener('click', openPlaylist);
+$('pl-close').addEventListener('click', () => $('playlist-dialog').close());
+$('playlist-dialog').addEventListener('close', () => { if (unwatchSugg) { unwatchSugg(); unwatchSugg = null; } $('pl-embed').innerHTML = ''; });
+$('sugg-form').addEventListener('submit', submitSuggestion);
+$('lang').addEventListener('change', (e) => setLang(e.target.value));
+window.addEventListener('online', () => { if ($('state-error').dataset.kind === 'network' && !$('state-error').hidden) { show('state-loading'); loadEvent(); } });
+
+window.addEventListener('DOMContentLoaded', boot);
 </script>
 </body>
 </html>
