@@ -266,6 +266,12 @@ await g.waitForTimeout(400);
 const added2 = await g.evaluate(() => window.__added || []);
 ok('ospiti: invio dalla casella di ricerca con il tasto Invio', added2.length >= 1 && added2.at(-1).title === 'Azzurro Celentano', JSON.stringify(added2.at(-1)));
 
+// ── Telefono ──
+if (process.env.SHOT) { const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 844 }); await ph.goto(base + '/karaoke.html'); await ph.waitForSelector('.req'); await ph.waitForTimeout(300); await ph.screenshot({ path: process.env.SHOT + '/regia-telefono.png', fullPage: true }); await ph.close(); }
+{ const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 844 }); await ph.goto(base + '/karaoke.html'); await ph.waitForSelector('.req');
+  const w = await ph.evaluate(() => document.documentElement.scrollWidth);
+  ok('regia sul telefono: niente scorrimento orizzontale', w <= 392, 'larghezza ' + w); await ph.close(); }
+
 // ── 4. Link per il PC del karaoke ──
 const dj = await ctx.newPage();
 await dj.goto(base + '/karaoke.html');

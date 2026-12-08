@@ -115,7 +115,41 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
 #offscreen p{color:var(--tx2)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);padding:10px 16px;border-radius:99px;background:var(--bg3);border:1px solid var(--b2);opacity:0;transition:all .25s;pointer-events:none;z-index:60}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-@media (max-width:820px){main{grid-template-columns:1fr}#queue{border-right:0;max-height:55vh}}
+/* ── Telefono e tablet ── */
+@media (max-width:820px){
+  html,body{height:auto}
+  #app{height:auto;min-height:100%;display:block}
+  header{flex-wrap:wrap;gap:8px;padding:10px 12px;position:sticky;top:0;z-index:20}
+  header .brand{font-size:15px}
+  header .spacer{display:none}
+  #ev-sel,#link-pill{order:5;flex:1 1 100%;max-width:none}
+  #scr-pill{order:6;flex:1 1 auto;justify-content:center}
+  #open-scr,#power{order:7;flex:1 1 auto;padding:10px 12px}
+  main{display:flex;flex-direction:column}
+  main>section:first-child{order:2}
+  #side{display:contents}
+  #side>.panel:first-child{order:1}
+  #side>.panel:not(:first-child){order:3}
+  #side>.panel:first-child{border-bottom:1px solid var(--b2)}
+  #queue{border-right:0;max-height:none;overflow:visible}
+  .col-head{position:sticky;top:0;background:var(--bg0)}
+  .req{grid-template-columns:24px 34px 1fr auto;padding:12px}
+  .mark{width:30px;height:30px;font-size:15px}
+  .now-card{grid-template-columns:84px 1fr;gap:10px}
+  .thumb{width:84px}
+  .now-who{font-size:17px}
+  .controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .controls .btn{padding:11px 6px;font-size:13px}
+  .grid2{grid-template-columns:1fr}
+  .alt{grid-template-columns:64px 1fr auto}.alt .thumb{width:64px}
+  #toast{bottom:16px;max-width:92vw;white-space:normal;text-align:center}
+  #copy-fix{position:static!important;text-align:center;padding:14px 0 22px}
+}
+@media (max-width:420px){
+  header .brand b+*{display:none}
+  #scr-txt{font-size:11px}
+  .req .meta span:first-child{display:none}
+}
 </style>
 </head>
 <body>
@@ -138,7 +172,7 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
     <select class="sel" id="ev-sel" aria-label="Serata"></select>
     <span class="pill hidden" id="link-pill" title="Aperto con il link del DJ, senza accesso">🔗 <span id="link-pill-t"></span></span>
     <div class="spacer"></div>
-    <span class="pill" title="Stato della finestra sul 2° monitor"><span class="dot" id="scr-dot"></span><span id="scr-txt">Schermo chiuso</span></span>
+    <span class="pill" id="scr-pill" title="Stato della finestra sul 2° monitor"><span class="dot" id="scr-dot"></span><span id="scr-txt">Schermo chiuso</span></span>
     <button class="btn" id="open-scr" type="button">🖥 Apri schermo</button>
     <button class="btn on" id="power" type="button" title="Spegni il karaoke">⏻ Acceso</button>
   </header>
@@ -252,7 +286,7 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
   </main>
 </div>
 
-<div style="position:fixed;left:16px;bottom:8px;font-size:11px;color:var(--tx3);pointer-events:none">SpinRequest · © DjSeanMartins</div>
+<div id="copy-fix" style="position:fixed;left:16px;bottom:8px;font-size:11px;color:var(--tx3);pointer-events:none">SpinRequest · © DjSeanMartins</div>
 <div id="link-err" class="hidden" style="position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;background:var(--bg0)">
   <div style="font-size:40px">🔗</div><h1 id="link-err-t" style="font-size:24px"></h1><p id="link-err-p" style="color:var(--tx2);max-width:460px"></p>
 </div>
