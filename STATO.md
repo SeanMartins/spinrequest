@@ -1,38 +1,31 @@
 # STATO — SpinRequest
 
-Versione online: main con karaoke (8/12/2026) · regole Firestore pubblicate · YT_API_KEY solo Production
+Online: main = karaoke completo (8/12/2026) · regole Firestore pubblicate 8/12 · YT_API_KEY solo Production
 
 ## Decisioni
-- Si lavora sempre su GitHub main (= produzione). Il vecchio lavoro locale del 4/11 è nel ramo restyling-locale-novembre.
-- Esistono due restyling non pubblicati (restyling-2026 e restyling-locale-novembre): scegliere quale tenere prima di riportarlo.
-- Karaoke v1 = pagine web (karaoke.html regia + karaoke-schermo.html sul 2° monitor), canale BroadcastChannel "sr-karaoke".
-  Versione karaoke cercata con YouTube Data API (api/karaoke.js, variabile Vercel YT_API_KEY), salvata sulla richiesta (ytId, ytTitle).
-- Ospiti dal QR dello schermo: guest.html?e=CODICE&k=1(&lang=xx): testi "nome o gruppo", la richiesta ha kind:"karaoke".
-  La regia karaoke mostra solo kind karaoke; la coda del DJ (index.html) le esclude. Stessa serata, code separate.
-
-- Link per il PC del karaoke (karaoke.html?t=TOKEN): karaokeSessions/{token} creato dal DJ (scadenza max 2 giorni),
-  il PC entra con accesso anonimo e si registra in karaokeDevices/{uid}; le regole gli lasciano solo played/playedAt/ytId/ytTitle
-  delle richieste karaoke di quella serata. Revoca = cancellare il link. Serve 'Anonimo' attivo in Firebase Authentication.
-
-- Temi schermo: oggetti tema (colori, carattere Google Fonts, effetto neve/braci/coriandoli/stelle/bolle, luci, fiamme, nebbia)
-  in karaoke.html (THEMES + 'Genera tema' da parole chiave e colori), salvati per PC in localStorage; lo schermo li applica con variabili CSS.
+- Si lavora su GitHub main (= produzione). Vecchio lavoro locale del 4/11 nel ramo restyling-locale-novembre;
+  altro restyling non pubblicato in restyling-2026 (da scegliere prima di riprenderlo).
+- Karaoke: karaoke.html (regia) + karaoke-schermo.html (2° monitor), canale BroadcastChannel "sr-karaoke" (stesso browser).
+- Ricerca versione karaoke: api/karaoke.js (YouTube Data API, YT_API_KEY), risultato salvato sulla richiesta (ytId, ytTitle).
+- Ospiti dal QR karaoke: guest.html?e=CODICE&k=1(&lang=xx), solo YouTube, richiesta kind:"karaoke";
+  la coda DJ (index.html) esclude kind karaoke, la regia mostra solo quelle.
+- Link per il PC (karaoke.html?t=TOKEN): karaokeSessions + karaokeDevices, accesso anonimo, scade (max 2 giorni), revocabile.
+- Temi schermo: oggetti tema in karaoke.html (12 pronti + Genera tema da parole chiave/colori), salvati per PC (localStorage).
 
 ## Ultimo lavoro (8/12)
-- Regole Firestore più strette + .vercelignore (ramo fix/regole-sicurezza, NON ancora pubblicate).
-- Karaoke: coda in ordine di arrivo con pallino rosso/verde, clic = parte la versione karaoke sullo schermo,
-  salto automatico dei video non incorporabili, versioni alternative, link a mano, QR con lingua e posizione, on/off.
-- Prove: tests/karaoke/karaoke.test.mjs 33/33 (Firebase/YouTube finti).
+- Pagina ospiti ridisegnata (richiesta in primo piano, invio nella casella + barra Invia fissa, Grazie + Seguimi su Instagram).
+- Copyright su tutte le pagine; home DJ con + Evento accanto a Lista/Calendario.
+- Regia responsive per telefono, centrata, senza zoom, safe area iPhone; schermo adattivo (orizzontale, verticale, ultrawide).
+- Prossime richieste che si alternano sullo schermo ogni 10 s.
+- Prove: tests/karaoke/karaoke.test.mjs 64/64; tests/rules (da eseguire con l'emulatore: npm test).
 
 ## Prossimo passo
-1. Sean: chiave YouTube Data API v3 → Vercel YT_API_KEY; prova dal vivo su anteprima Vercel del ramo feature/karaoke.
-2. Eseguibile Windows (Electron): avvio diretto sul 2° monitor, autoplay senza clic, blocco pubblicità integrato, licenza a scadenza
-   come Poster Session, niente .bat. L'installer usa karaoke-app/build/installer.nsh (nsis.include): preinstalla uBlock Origin Lite
-   ufficiale in Chrome (ddkjiahejlhfcafbddmgiahcphecmpfh) ed Edge (cimighlppcgcoapaliogpjjdehbnofhn) via registro HKCU;
-   il browser chiede "Attiva" al primo avvio. Da provare su Windows quando c'è l'installer.
-3. FATTO 8/12: karaoke unito in main e online; regole pubblicate. Per le anteprime serve YT_API_KEY anche su Preview.
+1. Telefono come telecomando del PC karaoke (comandi via Firestore al posto del BroadcastChannel).
+2. App Windows (Electron): avvio sul 2° monitor, autoplay senza clic, blocco pubblicità integrato, licenza a scadenza,
+   installer con karaoke-app/build/installer.nsh (uBlock Origin Lite in Chrome/Edge).
+3. Temi anche sulla pagina ospiti (opzionale).
 
 ## Problemi aperti
-- Nel browser lo schermo chiede un clic per l'audio (blocco autoplay). Pubblicità: nel browser uBlock Origin Lite (Raymond Hill) sul PC
-  della regia; nell'app Electron blocco integrato con le stesse liste di filtri (le estensioni MV3 in Electron non sono affidabili).
-- Quota YouTube: 100 ricerche al giorno (la regia ne prepara in anticipo solo 2).
-- Email profilo con refuso (gmail.come): da correggere nelle impostazioni.
+- Anteprime Vercel senza YT_API_KEY (solo Production): rispuntare Preview se servono.
+- Bio profilo DJ: "International Dj base in FLorence" da correggere nell'app.
+- Quota YouTube ~100 ricerche/giorno.
