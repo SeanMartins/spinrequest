@@ -17,6 +17,7 @@ const ok = (name, cond, extra = '') => { results.push({ name, pass: !!cond, extr
     { id: { videoId: 'OFFICIAL0001' }, snippet: { title: 'Adele - Hello (Official Music Video)', channelTitle: 'AdeleVEVO', thumbnails: {} } },
     { id: { videoId: 'SINGKING001' }, snippet: { title: 'Adele - Hello (Karaoke Version)', channelTitle: 'Sing King', thumbnails: {} } },
     { id: { videoId: 'REACTION001' }, snippet: { title: 'Hello karaoke reaction', channelTitle: 'Someone', thumbnails: {} } },
+    { id: { videoId: 'OTHERSONG01' }, snippet: { title: 'When We Were Young - Adele (Karaoke Songs With Lyrics)', channelTitle: 'Musisi Karaoke', thumbnails: {} } },
     { id: { videoId: 'RANDOMKAR01' }, snippet: { title: 'Hello - Adele | Karaoke con testo', channelTitle: 'Basi Karaoke Italia', thumbnails: {} } },
   ];
   global.fetch = async () => ({ ok: true, json: async () => ({ items }) });
@@ -25,6 +26,7 @@ const ok = (name, cond, extra = '') => { results.push({ name, pass: !!cond, extr
   const data = await res.json();
   ok('api: in cima una versione karaoke di un canale karaoke', ['SINGKING001', 'RANDOMKAR01'].includes(data.results[0].id), data.results.map((r) => r.id).join(','));
   ok('api: video ufficiale non in cima', data.results[0].id !== 'OFFICIAL0001');
+  ok('api: un altro brano dello stesso artista non sta sopra le versioni giuste', data.results.findIndex((r) => r.id === 'OTHERSONG01') > 1, data.results.map((r) => r.id).join(','));
   ok('api: reaction in fondo', data.results[data.results.length - 1].id === 'REACTION001' || data.results.at(-1).id === 'OFFICIAL0001');
   delete process.env.YT_API_KEY;
   const res2 = await mod.default(new Request('https://x/api/karaoke?title=Hello'));

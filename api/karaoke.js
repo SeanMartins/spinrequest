@@ -28,6 +28,9 @@ function score(item, title, artist) {
   if (/(instrumental|strumentale|base musicale|backing track)/.test(t)) s += 10;
   if (GOOD_CHANNELS.some((c) => ch.includes(c))) s += 30;
   if (/karaoke/.test(ch)) s += 15;
+  // Il titolo del brano deve esserci per intero: evita altri brani dello stesso artista
+  const nt = norm(title).replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  if (nt && t.includes(nt)) s += 20; else s -= 25;
   norm(title).split(/\s+/).filter((w) => w.length > 2).forEach((w) => { if (t.includes(w)) s += 4; });
   norm(artist).split(/\s+/).filter((w) => w.length > 2).forEach((w) => { if (t.includes(w)) s += 3; });
   // Versioni da evitare: cantato originale, live, reazioni, tutorial, cori o tonalità cambiate.
