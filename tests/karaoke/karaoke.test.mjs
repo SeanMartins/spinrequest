@@ -275,8 +275,10 @@ const added2 = await g.evaluate(() => window.__added || []);
 ok('ospiti: invio dalla casella di ricerca con il tasto Invio', added2.length >= 1 && added2.at(-1).title === 'Azzurro Celentano', JSON.stringify(added2.at(-1)));
 
 // ── Telefono ──
-if (process.env.SHOT) { const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 844 }); await ph.goto(base + '/karaoke.html'); await ph.waitForSelector('.req'); await ph.waitForTimeout(300); await ph.screenshot({ path: process.env.SHOT + '/regia-telefono.png', fullPage: true }); await ph.close(); }
-{ const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 844 }); await ph.goto(base + '/karaoke.html'); await ph.waitForSelector('.req');
+if (process.env.SHOT) { const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 844 }); await ph.addInitScript(() => { window.__seedStore = { 'events/ev1': { djUid: 'dj1', name: 'RADISSON Xmas Party', date: '2026-12-17', code: 'UG6NO0', active: true, createdAt: '2026-12-08T20:00:00Z' } }; }); await ph.goto(base + '/karaoke.html'); await ph.waitForSelector('.req'); await ph.waitForTimeout(300); await ph.screenshot({ path: process.env.SHOT + '/regia-telefono.png', fullPage: true }); await ph.close(); }
+{ const ph = await ctx.newPage(); await ph.setViewportSize({ width: 390, height: 844 });
+  await ph.addInitScript(() => { window.__seedStore = { 'events/ev1': { djUid: 'dj1', name: 'RADISSON Xmas Party con un nome molto lungo per la prova', date: '2026-12-17', code: 'UG6NO0', active: true, createdAt: '2026-12-08T20:00:00Z' } }; });
+  await ph.goto(base + '/karaoke.html'); await ph.waitForSelector('.req');
   const w = await ph.evaluate(() => document.documentElement.scrollWidth);
   ok('regia sul telefono: niente scorrimento orizzontale', w <= 392, 'larghezza ' + w); await ph.close(); }
 

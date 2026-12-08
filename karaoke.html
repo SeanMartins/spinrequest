@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#08080f">
 <title>Karaoke · Regia · SpinRequest</title>
@@ -120,8 +120,13 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* ── Telefono e tablet ── */
 @media (max-width:820px){
-  html,body{height:auto}
-  #app{height:auto;min-height:100%;display:block}
+  html,body{height:auto;overflow-x:hidden;touch-action:manipulation}
+  #app{height:auto;min-height:100%;display:block;width:100%;max-width:640px;margin:0 auto}
+  header>*,main>*,#side>*,.panel,.row>*{min-width:0}
+  select,.sel,.input{max-width:100%}
+  #ev-sel{width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+  main>section,#side>.panel{width:100%}
+  .panel,.col-head,.req{padding-left:16px;padding-right:16px}
   header{flex-wrap:wrap;gap:8px;padding:10px 12px;position:sticky;top:0;z-index:20}
   header .brand{font-size:15px}
   header .spacer{display:none}
