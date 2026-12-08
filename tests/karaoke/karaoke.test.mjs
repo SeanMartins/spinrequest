@@ -186,6 +186,10 @@ await regia.selectOption('#c-theme', 'xmas-horror');
 await screen.waitForFunction(() => document.body.classList.contains('th-xh'));
 ok('schermo: tema Natale horror attivo', (await screen.textContent('#kicker')).includes('Xmas Horror') && (await screen.$$('#lights .bulb')).length === 22);
 if (process.env.SHOT) { await screen.evaluate(() => document.body.classList.replace('playing', 'idle')); await screen.waitForTimeout(800); await screen.screenshot({ path: process.env.SHOT + '/schermo-natale-horror.png' }); await screen.evaluate(() => document.body.classList.replace('idle', 'playing')); }
+await regia.selectOption('#c-theme', 'inferno');
+await screen.waitForFunction(() => document.body.classList.contains('th-inf'));
+ok('schermo: tema Natale all\'Inferno attivo', (await screen.textContent('#kicker')).includes('Hell') && (await screen.$$('#flames')).length === 1);
+if (process.env.SHOT) { await screen.evaluate(() => document.body.classList.replace('playing', 'idle')); await screen.waitForTimeout(1500); await screen.screenshot({ path: process.env.SHOT + '/schermo-inferno.png' }); await screen.evaluate(() => document.body.classList.replace('idle', 'playing')); }
 await regia.selectOption('#c-theme', 'standard');
 await screen.waitForFunction(() => !document.body.classList.contains('th-xh'));
 ok('schermo: QR con lingua', (await screen.$eval('#qr-small', (e) => e.dataset.qr)).endsWith('&k=1&lang=de'));

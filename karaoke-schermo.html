@@ -105,12 +105,38 @@ body.th-xh.playing #fx,body.th-xh.paused #fx{display:none}
 body.th-xh #fog{display:block}
 body.th-xh.playing #fog,body.th-xh.paused #fog{display:none}
 @keyframes fog{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+
+/* ── Tema "Natale all'Inferno" ── */
+body.th-inf{--grad:linear-gradient(180deg,#fff3a0 0%,#ffb020 30%,#ff4d00 62%,#9a0000 100%)}
+body.th-inf #idle{background:radial-gradient(1100px 500px at 50% 115%,rgba(255,80,0,.55),transparent 65%),radial-gradient(800px 500px at 15% 10%,rgba(120,0,0,.45),transparent 60%),#0a0201}
+body.th-inf .kicker{color:#ffb070;letter-spacing:.45em}
+body.th-inf .big,body.th-inf .event{font-family:'Creepster','Impact','Arial Black',sans-serif;font-weight:400;letter-spacing:.02em}
+body.th-inf .big{font-size:10vw;filter:drop-shadow(0 0 1.4vw rgba(255,90,0,.75)) drop-shadow(0 0 4vw rgba(255,30,0,.45));animation:burn 2.6s ease-in-out infinite}
+@keyframes burn{0%,100%{filter:drop-shadow(0 0 1.4vw rgba(255,90,0,.75)) drop-shadow(0 0 4vw rgba(255,30,0,.45))}50%{filter:drop-shadow(0 0 2.2vw rgba(255,140,0,.9)) drop-shadow(0 0 5vw rgba(255,40,0,.6))}}
+body.th-inf .event{background:linear-gradient(90deg,#fff 0%,#ffd27a 35%,#ff5a00 70%,#fff 100%);-webkit-background-clip:text;background-clip:text;font-size:5.4vw;
+  filter:drop-shadow(0 0 1vw rgba(255,60,0,.95)) drop-shadow(0 0 3vw rgba(255,0,0,.55))}
+body.th-inf #next{border-left-color:#ff6a00;background:rgba(50,8,0,.5)}
+body.th-inf #next .lbl{color:#ff8a3a}
+body.th-inf .idle-qr .qr{box-shadow:0 0 5vw rgba(255,90,0,.55),0 0 0 .5vw #4a1000}
+body.th-inf #qr-box{border-color:rgba(255,110,0,.5);background:rgba(25,5,0,.82)}
+body.th-inf #singer{border-color:rgba(255,110,0,.55);background:rgba(30,6,0,.85)}
+body.th-inf #singer span{color:#ff7a1a}
+body.th-inf #lights,body.th-inf #fx{display:block}
+body.th-inf.playing #lights,body.th-inf.paused #lights,body.th-inf.playing #fx,body.th-inf.paused #fx{display:none}
+#flames{position:fixed;left:0;right:0;bottom:0;height:22vh;z-index:2;pointer-events:none;display:none;
+  background:radial-gradient(14% 80% at 8% 100%,rgba(255,120,0,.55),transparent 70%),radial-gradient(12% 95% at 27% 100%,rgba(255,60,0,.5),transparent 70%),
+  radial-gradient(15% 75% at 48% 100%,rgba(255,150,0,.5),transparent 70%),radial-gradient(12% 90% at 70% 100%,rgba(255,70,0,.55),transparent 70%),radial-gradient(14% 80% at 92% 100%,rgba(255,120,0,.5),transparent 70%);
+  filter:blur(6px);animation:flames 1.4s ease-in-out infinite alternate;transform-origin:bottom}
+body.th-inf #flames{display:block}
+body.th-inf.playing #flames,body.th-inf.paused #flames{display:none}
+@keyframes flames{0%{transform:scaleY(1) translateX(0);opacity:.85}50%{transform:scaleY(1.12) translateX(-.5%);opacity:1}100%{transform:scaleY(.94) translateX(.5%);opacity:.9}}
 </style>
 </head>
 <body>
 <div id="lights"></div>
 <canvas id="fx"></canvas>
 <div id="fog"></div>
+<div id="flames"></div>
 <div id="player-wrap"><div id="player"></div></div>
 
 <div id="idle">
@@ -173,14 +199,15 @@ setInterval(() => { if (cfg.lang === 'auto') { rotIdx++; drawCaptions(); } }, 50
 let fontLoaded = false, fxRaf = 0;
 function applyTheme(th) {
   document.body.classList.toggle('th-xh', th === 'xmas-horror');
-  if (th === 'xmas-horror') {
+  document.body.classList.toggle('th-inf', th === 'inferno');
+  if (th === 'xmas-horror' || th === 'inferno') {
     if (!fontLoaded) { fontLoaded = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Creepster&display=swap'; document.head.appendChild(l); }
-    $('kicker').textContent = 'SpinRequest · Xmas Horror Night';
-    drawLights(); startFx();
+    $('kicker').textContent = th === 'inferno' ? 'SpinRequest · Xmas in Hell' : 'SpinRequest · Xmas Horror Night';
+    drawLights(th); startFx(th);
   } else { $('kicker').textContent = 'SpinRequest'; stopFx(); }
 }
-function drawLights() {
-  const cols = ['#ff2020', '#18c04a', '#ffd23a', '#ff2020', '#3a7bff', '#ff2020'];
+function drawLights(th) {
+  const cols = th === 'inferno' ? ['#ff2a00', '#ff8a00', '#ffd000', '#ff2a00', '#ff5500', '#c80000'] : ['#ff2020', '#18c04a', '#ffd23a', '#ff2020', '#3a7bff', '#ff2020'];
   const n = 22; let bulbs = '';
   for (let i = 0; i < n; i++) {
     const x = (i + 0.5) * (1000 / n), y = 26 + 18 * Math.sin((i / (n - 1)) * Math.PI * 4) ** 2;
@@ -190,23 +217,40 @@ function drawLights() {
   let path = 'M0 20'; for (let i = 0; i <= 40; i++) { const x = i * 25; path += ` L${x} ${22 + 18 * Math.sin((x / 1000) * Math.PI * 4) ** 2}`; }
   $('lights').innerHTML = `<svg viewBox="0 0 1000 70" preserveAspectRatio="none"><path d="${path}" stroke="#151515" stroke-width="3" fill="none"/>${bulbs}</svg>`;
 }
-function startFx() {
+function startFx(th) {
   const cv = $('fx'), ctx = cv.getContext('2d');
-  const flakes = [];
+  const fire = th === 'inferno';
+  const parts = [];
   function size() { cv.width = innerWidth; cv.height = innerHeight; }
   size(); addEventListener('resize', size);
-  for (let i = 0; i < 140; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.6, v: .0006 + Math.random() * .0014, w: Math.random() * 6.28, red: Math.random() < .08 });
+  for (let i = 0; i < (fire ? 110 : 140); i++) parts.push({ x: Math.random(), y: Math.random(), r: fire ? .8 + Math.random() * 2.2 : 1 + Math.random() * 2.6, v: fire ? .0012 + Math.random() * .0026 : .0006 + Math.random() * .0014, w: Math.random() * 6.28, red: Math.random() < .08, life: Math.random() });
   cancelAnimationFrame(fxRaf);
   (function tick() {
     ctx.clearRect(0, 0, cv.width, cv.height);
-    for (const f of flakes) {
-      f.y += f.v; f.w += .01; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
-      const x = (f.x + Math.sin(f.w) * .01) * cv.width, y = f.y * cv.height;
-      ctx.beginPath();
-      if (f.red) { ctx.fillStyle = 'rgba(200,0,0,.75)'; ctx.ellipse(x, y, f.r * .9, f.r * 1.8, 0, 0, 6.28); }
-      else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.arc(x, y, f.r, 0, 6.28); }
-      ctx.fill();
+    // niente neve o braci sopra il QR: deve restare pulito per la scansione
+    ctx.save();
+    const q = document.querySelector('.idle-qr .qr');
+    if (q) { const r = q.getBoundingClientRect(); ctx.beginPath(); ctx.rect(0, 0, cv.width, cv.height); ctx.rect(r.left - 10, r.top - 10, r.width + 20, r.height + 20); ctx.clip('evenodd'); }
+    for (const f of parts) {
+      f.w += fire ? .05 : .01;
+      if (fire) {
+        // braci che salgono dal fondo e si spengono
+        f.y -= f.v; f.life -= .004;
+        if (f.y < -.02 || f.life <= 0) { f.y = 1.02; f.x = Math.random(); f.life = .6 + Math.random() * .4; }
+        const x = (f.x + Math.sin(f.w) * .006) * cv.width, y = f.y * cv.height;
+        const a = Math.max(0, Math.min(1, f.life)) * Math.min(1, f.y * 1.4);
+        ctx.beginPath(); ctx.fillStyle = `rgba(255,${120 + Math.floor(f.r * 40)},0,${a})`;
+        ctx.shadowColor = 'rgba(255,90,0,.9)'; ctx.shadowBlur = 8; ctx.arc(x, y, f.r, 0, 6.28); ctx.fill();
+      } else {
+        f.y += f.v; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+        const x = (f.x + Math.sin(f.w) * .01) * cv.width, y = f.y * cv.height;
+        ctx.beginPath(); ctx.shadowBlur = 0;
+        if (f.red) { ctx.fillStyle = 'rgba(200,0,0,.75)'; ctx.ellipse(x, y, f.r * .9, f.r * 1.8, 0, 0, 6.28); }
+        else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.arc(x, y, f.r, 0, 6.28); }
+        ctx.fill();
+      }
     }
+    ctx.restore();
     fxRaf = requestAnimationFrame(tick);
   })();
 }
