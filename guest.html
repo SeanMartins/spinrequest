@@ -138,6 +138,8 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
         <input type="text" id="guestName" placeholder="Sara" autocomplete="name">
       </div>
 
+      <!-- Modalità karaoke: solo YouTube, niente scelta della sorgente -->
+      <div id="k-yt" style="display:none;align-items:center;gap:8px;margin-bottom:12px;padding:8px 12px;border-radius:10px;background:rgba(255,0,0,.1);border:1px solid rgba(255,60,60,.35);font-size:13px;font-weight:600;color:#ff8080"><span style="font-size:16px">▶️</span>YouTube Karaoke</div>
       <!-- Source selector -->
       <div class="src-tabs" id="src-tabs">
         <div class="src-tab on" onclick="setSrc('spotify')" id="src-spotify">
@@ -696,6 +698,7 @@ async function boot(){
   const lang=(GUEST_T[urlLang]?urlLang:'')||localStorage.getItem('sr_lang')||navigator.language.split('-')[0]||'en';
   currentLang=GUEST_T[lang]?lang:'en';
   applyGuestLang(currentLang);
+  if(KARAOKE){ $('src-tabs').style.display='none'; $('k-yt').style.display='flex'; currentSrc='youtube'; }
 
   const code=params.get('e');
   if(!code){$('loading').style.display='none';$('notfound').style.display='flex';return;}

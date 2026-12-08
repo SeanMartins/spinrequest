@@ -195,20 +195,20 @@ await g.goto(base + '/guest.html?e=KAR123&k=1&lang=it');
 await g.waitForTimeout(300);
 ok('ospiti: titolo karaoke in italiano', (await g.textContent('#g-request-title')).includes('karaoke'), await g.textContent('#g-request-title'));
 ok('ospiti: etichetta nome o gruppo', (await g.textContent('#g-name-lbl')) === 'Il tuo nome o gruppo');
-await g.click('#src-manual').catch(()=>{});
-await g.fill('#songTitle', 'Volare').catch(()=>{});
-await g.fill('#songArtist', 'Modugno').catch(()=>{});
-await g.fill('#guestName', 'Tavolo 4').catch(()=>{});
-await g.click('#g-send-btn2');
+ok('ospiti karaoke: solo YouTube, niente Spotify/Amazon/Scrivi', !(await g.isVisible('#src-tabs')) && await g.isVisible('#k-yt'));
+await g.fill('#guestName', 'Tavolo 4');
+await g.fill('#searchInput', 'Volare');
+await g.click('#g-send-btn');
 await g.waitForTimeout(400);
 const added = await g.evaluate(() => window.__added || []);
-ok('ospiti: dal QR karaoke la richiesta ha kind karaoke', added.length === 1 && added[0].kind === 'karaoke', JSON.stringify(added));
+ok('ospiti: dal QR karaoke la richiesta ha kind karaoke e sorgente YouTube', added.length === 1 && added[0].kind === 'karaoke' && added[0].source === 'youtube' && added[0].guestName === 'Tavolo 4', JSON.stringify(added));
 ok('ospiti: grazie + Seguimi su Instagram', (await g.textContent('#s-title')).startsWith('Grazie') && (await g.getAttribute('#s-ig', 'href')) === 'https://instagram.com/djseanmartins' && await g.isVisible('#s-ig'));
 ok('ospiti: nome evento in evidenza', (await g.textContent('#g-event-name')) === 'Festa');
 if (process.env.SHOT) { await g.setViewportSize({ width: 390, height: 844 }); await g.screenshot({ path: process.env.SHOT + '/ospite-grazie.png' }); }
 await g.goto(base + '/guest.html?e=KAR123');
 await g.waitForTimeout(200);
 ok('ospiti: senza k=1 testi normali (lingua ricordata)', (await g.textContent('#g-request-title')) === 'Richiedi un brano');
+ok('ospiti normali: Spotify/Amazon/YouTube/Scrivi visibili', await g.isVisible('#src-tabs') && !(await g.isVisible('#k-yt')));
 if (process.env.SHOT) { await g.setViewportSize({ width: 390, height: 844 }); await g.waitForTimeout(300); await g.screenshot({ path: process.env.SHOT + '/ospite-testata.png', fullPage: true }); }
 // Invio direttamente dalla casella di ricerca (testo scritto, Invio)
 await g.fill('#searchInput', 'Azzurro Celentano');
