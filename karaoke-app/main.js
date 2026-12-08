@@ -6,7 +6,7 @@
 const { app, BrowserWindow, screen, ipcMain, session, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { verifica, leggiChiavePubblica, MESSAGGI } = require('./licenza');
+const { controlla, MESSAGGI } = require('./licenza');
 
 const SITO = 'https://spinrequest-khaki.vercel.app';
 const REGIA = SITO + '/karaoke.html';
@@ -23,17 +23,18 @@ function salvaImpostazioni(v) { try { fs.mkdirSync(DATI(), { recursive: true });
 
 let regia = null, schermo = null;
 
-// ── Licenza ──
-function statoLicenza() {
+// ── Licenza (codice KAR-…, controllato online; si gestisce dalla pagina Licenze di SpinRequest) ──
+async function statoLicenza(codiceNuovo) {
   const imp = leggiImpostazioni();
-  // La licenza si può anche mettere in un file licenza.txt accanto all'app
-  let testo = imp.licenza || '';
-  const accanto = path.join(path.dirname(app.getPath('exe')), 'licenza.txt');
-  if (!testo && fs.existsSync(accanto)) testo = fs.readFileSync(accanto, 'utf8');
-  const pub = leggiChiavePubblica(__dirname);
-  const r = verifica(testo, pub, new Date(), imp.ultimoAvvio || null);
-  if (r.ok) { imp.ultimoAvvio = new Date().toISOString(); salvaImpostazioni(imp); }
-  return { ...r, messaggio: r.ok ? '' : MESSAGGI[r.motivo] || 'Licenza non valida.' };
+  const codice = codiceNuovo != null ? codiceNuovo : (imp.licenza || '');
+  if (!codice) return { ok: false, motivo: 'vuota', messaggio: '' };
+  const r = await controlla(codice, { fetch, cache: imp.licenzaCache || null });
+  if (r.ok) {
+    imp.licenza = codice;
+    if (r.cache) imp.licenzaCache = r.cache;
+    salvaImpostazioni(imp);
+  }
+  return { ...r, messaggio: r.ok ? '' : (MESSAGGI[r.motivo] || 'Licenza non valida.') };
 }
 
 // ── Blocco pubblicità (stesse liste di filtri di uBlock: EasyList, EasyPrivacy, …) ──
@@ -76,8 +77,8 @@ function apriSchermo(url) {
   return schermo;
 }
 
-function apriRegia() {
-  const st = statoLicenza();
+async function apriRegia() {
+  const st = await statoLicenza();
   regia = new BrowserWindow({
     width: 1400, height: 900, minWidth: 900, minHeight: 600, autoHideMenuBar: true,
     backgroundColor: '#08080f', title: 'SpinRequest Karaoke · Regia', icon: path.join(__dirname, 'build', 'icon.png'),
@@ -87,7 +88,7 @@ function apriRegia() {
   regia.maximize();
 
   if (!st.ok) {
-    regia.loadFile(path.join(__dirname, 'pagine', 'licenza.html'), { query: { m: st.messaggio, c: (st.dati && st.dati.c) || '' } });
+    regia.loadFile(path.join(__dirname, 'pagine', 'licenza.html'), { query: { m: st.messaggio || '', c: st.cliente || '' } });
   } else {
     const imp = leggiImpostazioni();
     // Link della serata incollato all'avvio (senza password) oppure accesso del DJ
@@ -108,15 +109,15 @@ function apriRegia() {
 }
 
 // ── Comandi dalle pagine (preload.js) ──
-ipcMain.handle('sr:info', () => {
-  const st = statoLicenza();
-  return { app: true, versione: app.getVersion(), licenza: st.ok ? { cliente: st.dati.c, scade: st.dati.e, giorni: st.giorniRimasti } : null, monitor: screen.getAllDisplays().length };
+ipcMain.handle('sr:info', async () => {
+  const imp = leggiImpostazioni(); const c = imp.licenzaCache;
+  const giorni = c && c.scade ? Math.ceil((new Date(c.scade).getTime() - Date.now()) / 86400e3) : null;
+  return { app: true, versione: app.getVersion(), licenza: c ? { cliente: c.cliente, scade: c.scade, giorni } : null, monitor: screen.getAllDisplays().length };
 });
-ipcMain.handle('sr:salva-licenza', (_e, testo) => {
-  const imp = leggiImpostazioni(); imp.licenza = String(testo || '').trim(); salvaImpostazioni(imp);
-  const st = statoLicenza();
-  if (st.ok && regia) { regia.loadURL(imp.linkSerata && imp.linkSerata.startsWith(REGIA) ? imp.linkSerata : REGIA); }
-  return { ok: st.ok, messaggio: st.messaggio, cliente: st.dati && st.dati.c, giorni: st.giorniRimasti };
+ipcMain.handle('sr:salva-licenza', async (_e, codice) => {
+  const st = await statoLicenza(String(codice || '').trim());
+  if (st.ok && regia) { const imp = leggiImpostazioni(); regia.loadURL(imp.linkSerata && imp.linkSerata.startsWith(REGIA) ? imp.linkSerata : REGIA); }
+  return { ok: st.ok, messaggio: st.messaggio, cliente: st.cliente, giorni: st.giorniRimasti };
 });
 ipcMain.handle('sr:salva-link', (_e, link) => {
   const imp = leggiImpostazioni();

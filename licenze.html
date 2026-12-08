@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#08080f">
+<title>Licenze app karaoke · SpinRequest</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg0:#08080f;--bg1:#101019;--bg2:#171723;--bg3:#1f1f2e;--b:rgba(255,255,255,.07);--b2:rgba(255,255,255,.13);
+  --tx:rgba(255,255,255,.94);--tx2:rgba(255,255,255,.58);--tx3:rgba(255,255,255,.32);--red:#ef4444;--green:#22c55e;--amber:#f59e0b;
+  --grad:linear-gradient(135deg,#4f8ef7 0%,#a855f7 50%,#ec4899 100%)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{min-height:100%;background:var(--bg0);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;overflow-x:hidden;touch-action:manipulation}
+button,input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+.wrap{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.back{width:40px;height:40px;border-radius:10px;border:1px solid var(--b2);background:var(--bg2);display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--tx);flex:none}
+h1{font-size:19px}
+h1 b{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.card{background:var(--bg1);border:1px solid var(--b);border-radius:16px;padding:16px;margin-bottom:14px}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);font-weight:700;margin-bottom:8px}
+.input,.sel{width:100%;padding:12px;border-radius:10px;border:1px solid var(--b2);background:var(--bg2);outline:none;font-size:16px}
+.input:focus,.sel:focus{border-color:#a855f7}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;border-radius:10px;border:1px solid var(--b2);background:var(--bg2);cursor:pointer;white-space:nowrap}
+.btn-p{background:var(--grad);border:0;font-weight:700}
+.btn-s{padding:8px 11px;font-size:13px}
+.btn-d{border-color:rgba(239,68,68,.45);color:#fca5a5}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.code{font:700 24px ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:center;padding:14px;border-radius:12px;background:var(--bg2);border:1px dashed rgba(168,85,247,.6);margin:10px 0;user-select:all;word-break:break-all}
+.lic{padding:12px 0;border-top:1px solid var(--b)}
+.lic:first-child{border-top:0}
+.lic .top{display:flex;align-items:center;gap:8px}
+.lic .who{font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lic .cod{font:13px ui-monospace,Consolas,monospace;color:var(--tx2);margin-top:2px}
+.lic .meta{font-size:12px;color:var(--tx3);margin-top:2px}
+.lic .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.st{font-size:11px;padding:3px 8px;border-radius:99px;font-weight:700}
+.st.ok{background:rgba(34,197,94,.14);color:#86efac}.st.ex{background:rgba(245,158,11,.14);color:#fcd34d}.st.off{background:rgba(239,68,68,.14);color:#fca5a5}
+.hint{font-size:13px;color:var(--tx3);margin-top:8px}
+.empty{color:var(--tx3);text-align:center;padding:20px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 20px);transform:translateX(-50%) translateY(20px);padding:10px 16px;border-radius:99px;background:var(--bg3);border:1px solid var(--b2);opacity:0;transition:all .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{text-align:center;font-size:11px;color:var(--tx3);margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><a class="back" href="karaoke.html" aria-label="Indietro">←</a><h1>🔑 <b>Licenze</b> app karaoke</h1></header>
+
+  <form id="login" class="card hidden">
+    <div class="label">Accedi</div>
+    <input class="input" id="l-email" type="email" placeholder="Email" autocomplete="username" required style="margin-bottom:8px">
+    <input class="input" id="l-pw" type="password" placeholder="Password" autocomplete="current-password" required style="margin-bottom:10px">
+    <button class="btn btn-p" style="width:100%" type="submit">Accedi</button>
+    <div class="hint" id="l-err"></div>
+  </form>
+
+  <div id="noadmin" class="card hidden"><div class="empty">Questa pagina è riservata a DjSeanMartins.</div></div>
+
+  <div id="main" class="hidden">
+    <div class="card">
+      <div class="label">Nuova licenza</div>
+      <input class="input" id="n-cliente" placeholder="Cliente (es. Radisson Blu)" maxlength="80">
+      <div class="grid">
+        <select class="sel" id="n-durata" aria-label="Durata">
+          <option value="1">1 giorno (una serata)</option><option value="7">7 giorni</option><option value="30" selected>30 giorni</option>
+          <option value="90">3 mesi</option><option value="365">1 anno</option><option value="data">Fino a una data…</option>
+        </select>
+        <input class="input hidden" id="n-data" type="date" aria-label="Fino al">
+        <button class="btn btn-p" id="n-crea" type="button">Crea licenza</button>
+      </div>
+      <div id="n-out" class="hidden">
+        <div class="code" id="n-code"></div>
+        <div class="row"><button class="btn" id="n-copia" type="button" style="flex:1">Copia</button><button class="btn" id="n-wa" type="button" style="flex:1">WhatsApp</button><button class="btn" id="n-mail" type="button" style="flex:1">Email</button></div>
+        <div class="hint" id="n-info"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Licenze</div>
+      <div id="list"><div class="empty">Caricamento…</div></div>
+    </div>
+    <div class="hint">Il cliente installa l'app SpinRequest Karaoke e al primo avvio scrive il codice. Puoi allungare, disattivare o eliminare una licenza in qualunque momento: l'app se ne accorge al prossimo avvio (senza Internet resta valida al massimo 3 giorni dall'ultimo controllo).</div>
+  </div>
+  <div class="foot">SpinRequest · © DjSeanMartins</div>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+const FIREBASE_CONFIG = { apiKey: "AIzaSyC2pfiikTAuxdwux63ZG_HnfEwrnj6auJw", authDomain: "spinrequest-c0aa1.firebaseapp.com", projectId: "spinrequest-c0aa1", storageBucket: "spinrequest-c0aa1.firebasestorage.app", messagingSenderId: "511829854416", appId: "1:511829854416:web:91e0ddba6790d5352d36d5" };
+const ADMIN_UID = 'mkLIvGmW6NZ2QZHHj0vIhDtddYk1';
+const $ = (id) => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2400); }
+const fmt = (d) => d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+let DB, AUTH, last = null;
+
+// Codice KAR-XXXX-XXXX-XXXX con lettere e cifre che non si confondono (niente 0/O, 1/I)
+function nuovoCodice() {
+  const A = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ', b = new Uint8Array(12); crypto.getRandomValues(b);
+  const s = Array.from(b, (x) => A[x % A.length]).join('');
+  return 'KAR-' + s.slice(0, 4) + '-' + s.slice(4, 8) + '-' + s.slice(8, 12);
+}
+function testoInvio(l) {
+  return `Ciao! Ecco la licenza di SpinRequest Karaoke per ${l.client}:\n\n${l.code}\n\nValida fino al ${fmt(l.expires)}. Al primo avvio dell'app scrivi questo codice e premi Attiva.\n— DjSeanMartins`;
+}
+async function crea() {
+  const client = $('n-cliente').value.trim();
+  if (!client) { toast('Scrivi il nome del cliente'); $('n-cliente').focus(); return; }
+  let exp;
+  if ($('n-durata').value === 'data') { if (!$('n-data').value) return toast('Scegli la data'); exp = new Date($('n-data').value + 'T23:59:59'); }
+  else exp = new Date(Date.now() + Number($('n-durata').value) * 86400e3);
+  const code = nuovoCodice();
+  try {
+    await DB.collection('karaokeLicenses').doc(code).set({ client: client.slice(0, 80), expiresAt: firebase.firestore.Timestamp.fromDate(exp), active: true, createdAt: new Date().toISOString() });
+    last = { code, client, expires: exp };
+    $('n-out').classList.remove('hidden'); $('n-code').textContent = code;
+    $('n-info').textContent = client + ' · valida fino al ' + fmt(exp);
+    $('n-cliente').value = '';
+    carica();
+  } catch (e) { console.error(e); toast('Licenza non creata: controlla la connessione'); }
+}
+async function copia(t) { try { await navigator.clipboard.writeText(t); toast('Copiato'); } catch (_) { toast('Tieni premuto sul codice per copiarlo'); } }
+async function carica() {
+  const box = $('list');
+  try {
+    const snap = await DB.collection('karaokeLicenses').get();
+    const list = snap.docs.map((d) => ({ code: d.id, ...d.data() })).sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    box.innerHTML = '';
+    if (!list.length) { box.append(el('div', 'empty', 'Nessuna licenza ancora.')); return; }
+    list.forEach((l) => {
+      const exp = l.expiresAt && l.expiresAt.toDate ? l.expiresAt.toDate() : new Date(0);
+      const scaduta = exp.getTime() <= Date.now(), off = l.active === false;
+      const row = el('div', 'lic');
+      const top = el('div', 'top'); top.append(el('div', 'who', l.client || '—'), el('span', 'st ' + (off ? 'off' : scaduta ? 'ex' : 'ok'), off ? 'disattivata' : scaduta ? 'scaduta' : 'attiva'));
+      const giorni = Math.ceil((exp.getTime() - Date.now()) / 86400e3);
+      row.append(top, el('div', 'cod', l.code), el('div', 'meta', (scaduta ? 'Scaduta il ' : 'Fino al ') + fmt(exp) + (!scaduta && !off ? ` · ${giorni} giorni` : '')));
+      const acts = el('div', 'acts');
+      const b = (txt, cls, fn) => { const x = el('button', 'btn btn-s ' + (cls || ''), txt); x.type = 'button'; x.addEventListener('click', fn); acts.append(x); return x; };
+      b('Copia', '', () => copia(l.code));
+      b('Invia', '', () => share({ code: l.code, client: l.client, expires: exp }));
+      b('+30 giorni', '', async () => {
+        const base = Math.max(Date.now(), exp.getTime());
+        await DB.collection('karaokeLicenses').doc(l.code).update({ expiresAt: firebase.firestore.Timestamp.fromDate(new Date(base + 30 * 86400e3)) });
+        toast('Licenza allungata di 30 giorni'); carica();
+      });
+      b(off ? 'Riattiva' : 'Disattiva', off ? '' : 'btn-d', async () => { await DB.collection('karaokeLicenses').doc(l.code).update({ active: off }); toast(off ? 'Riattivata' : 'Disattivata'); carica(); });
+      const del = b('Elimina', 'btn-d', async () => {
+        if (!del.dataset.sure) { del.dataset.sure = '1'; del.textContent = 'Sicuro? Tocca ancora'; setTimeout(() => { del.dataset.sure = ''; del.textContent = 'Elimina'; }, 4000); return; }
+        await DB.collection('karaokeLicenses').doc(l.code).delete(); toast('Licenza eliminata'); carica();
+      });
+      row.append(acts); box.append(row);
+    });
+  } catch (e) { console.error(e); box.innerHTML = ''; box.append(el('div', 'empty', 'Non riesco a leggere le licenze.')); }
+}
+function share(l) {
+  const t = testoInvio(l);
+  if (navigator.share) navigator.share({ title: 'Licenza SpinRequest Karaoke', text: t }).catch(() => {});
+  else window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
+}
+firebase.initializeApp(FIREBASE_CONFIG); AUTH = firebase.auth(); DB = firebase.firestore();
+AUTH.onAuthStateChanged((u) => {
+  const real = u && !u.isAnonymous ? u : null;
+  $('login').classList.toggle('hidden', !!real);
+  $('noadmin').classList.toggle('hidden', !real || real.uid === ADMIN_UID);
+  $('main').classList.toggle('hidden', !real || real.uid !== ADMIN_UID);
+  if (real && real.uid === ADMIN_UID) carica();
+});
+$('login').addEventListener('submit', async (e) => { e.preventDefault(); try { await AUTH.signInWithEmailAndPassword($('l-email').value.trim(), $('l-pw').value); } catch (_) { $('l-err').textContent = 'Accesso non riuscito.'; } });
+$('n-durata').addEventListener('change', () => $('n-data').classList.toggle('hidden', $('n-durata').value !== 'data'));
+$('n-crea').addEventListener('click', crea);
+$('n-copia').addEventListener('click', () => last && copia(last.code));
+$('n-wa').addEventListener('click', () => last && window.open('https://wa.me/?text=' + encodeURIComponent(testoInvio(last)), '_blank', 'noopener'));
+$('n-mail').addEventListener('click', () => last && (location.href = 'mailto:?subject=' + encodeURIComponent('Licenza SpinRequest Karaoke') + '&body=' + encodeURIComponent(testoInvio(last))));
+</script>
+</body>
+</html>

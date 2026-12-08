@@ -10,7 +10,6 @@
   "scripts": {
     "start": "electron .",
     "test": "node strumenti/prova-licenza.mjs",
-    "licenza": "node strumenti/genera-licenza.mjs",
     "dist": "electron-builder --win nsis"
   },
   "dependencies": {
@@ -33,7 +32,6 @@
       "main.js",
       "preload.js",
       "licenza.js",
-      "licenza-pubblica.pem",
       "pagine/**",
       "package.json"
     ],

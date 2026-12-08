@@ -70,6 +70,20 @@ service cloud.firestore {
         && request.resource.data.cands is list && request.resource.data.cands.size() <= 6;
     }
 
+    // Licenze dell'app per Windows: l'app legge il proprio codice (non indovinabile, KAR-XXXX-XXXX-XXXX);
+    // solo DjSeanMartins le crea, allunga, disattiva ed elimina dalla pagina licenze.html. (2026-12-08)
+    function isAdmin() { return request.auth != null && request.auth.uid == 'mkLIvGmW6NZ2QZHHj0vIhDtddYk1'; }
+    match /karaokeLicenses/{code} {
+      allow get: if true;
+      allow list, delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && code.matches('KAR-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}')
+        && request.resource.data.keys().hasOnly(['client', 'expiresAt', 'active', 'createdAt'])
+        && request.resource.data.client is string && request.resource.data.client.size() <= 80
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.active is bool;
+    }
+
     match /djs/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;

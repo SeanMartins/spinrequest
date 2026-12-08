@@ -14,8 +14,8 @@ h1 b{background:linear-gradient(135deg,#4f8ef7,#a855f7 50%,#ec4899);-webkit-back
 p{color:rgba(255,255,255,.6);margin-bottom:16px}
 .msg{padding:10px 14px;border-radius:10px;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.35);color:#fca5a5;margin-bottom:16px}
 .msg.ok{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.35);color:#86efac}
-textarea{width:100%;min-height:120px;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#171723;color:inherit;font:13px ui-monospace,Consolas,monospace;resize:vertical;outline:none}
-textarea:focus{border-color:#a855f7}
+input{width:100%;padding:14px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#171723;color:inherit;font:600 20px ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;text-align:center;outline:none}
+input:focus{border-color:#a855f7}
 .row{display:flex;gap:10px;margin-top:14px}
 button{flex:1;padding:12px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:#171723;color:inherit;font:600 15px inherit;font-family:inherit;cursor:pointer}
 button.p{background:linear-gradient(135deg,#4f8ef7,#a855f7 50%,#ec4899);border:0}
@@ -26,9 +26,9 @@ button.p{background:linear-gradient(135deg,#4f8ef7,#a855f7 50%,#ec4899);border:0
 <div class="wrap">
   <div class="card">
     <h1>🎤 <b>SpinRequest Karaoke</b></h1>
-    <p>Per usare l'app serve un codice di licenza. Incollalo qui sotto: lo trovi nel messaggio ricevuto da DjSeanMartins.</p>
+    <p>Per usare l'app serve il codice di licenza ricevuto da DjSeanMartins, per esempio <b>KAR-7F3K-92QX-M4TB</b>.</p>
     <div class="msg" id="msg"></div>
-    <textarea id="lic" placeholder="Incolla qui il codice di licenza" spellcheck="false"></textarea>
+    <input id="lic" placeholder="KAR-XXXX-XXXX-XXXX" spellcheck="false" autocomplete="off" maxlength="40">
     <div class="row"><button class="p" id="ok" type="button">Attiva</button><button id="esci" type="button">Esci</button></div>
   </div>
   <div class="foot">SpinRequest · © DjSeanMartins</div>
@@ -39,7 +39,9 @@ const msg = document.getElementById('msg');
 const m = q.get('m') || '';
 const c = q.get('c') || '';
 if (m) msg.textContent = m + (c ? ' (licenza di ' + c + ')' : ''); else msg.style.display = 'none';
+document.getElementById('lic').addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('ok').click(); });
 document.getElementById('ok').addEventListener('click', async () => {
+  msg.style.display = 'block'; msg.className = 'msg ok'; msg.textContent = 'Controllo il codice…';
   const r = await window.srApp.salvaLicenza(document.getElementById('lic').value);
   msg.style.display = 'block';
   msg.className = 'msg' + (r.ok ? ' ok' : '');

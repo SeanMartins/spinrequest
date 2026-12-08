@@ -249,6 +249,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
         </div>
         <div class="label" style="margin-top:14px">Link attivi</div>
         <div id="lk-list"></div>
+        <a class="btn hidden" id="lic-link" href="licenze.html" style="margin-top:12px;width:100%;text-decoration:none">🔑 Licenze dell'app per Windows</a>
       </div>
 
       <div class="panel">
@@ -508,7 +509,7 @@ function boot() {
     user = u && !u.isAnonymous ? u : null;
     $('login').classList.toggle('hidden', !!user);
     $('app').classList.toggle('hidden', !user);
-    if (user) { loadEvents(); }
+    if (user) { loadEvents(); $('lic-link').classList.toggle('hidden', user.uid !== 'mkLIvGmW6NZ2QZHHj0vIhDtddYk1'); }
   });
   $('login-form').addEventListener('submit', async (e) => {
     e.preventDefault(); $('l-err').textContent = '';

@@ -24,8 +24,9 @@ Online: main = karaoke completo (8/12/2026) · regole Firestore pubblicate 8/12 
    Regole pubblicate 8/12 (karaokeControl + karaokeCache). Da provare dal vivo telefono + PC.
    Memoria canzoni: karaokeCache/{titolo__artista} (scelta DJ = preferita) + s-maxage 7 giorni su /api/karaoke.
 2. App Windows (Electron) in karaoke-app/: FATTO il codice 8/12 (schermo sul 2° monitor, autoplay, blocco pubblicità
-   @ghostery/adblocker-electron, licenza Ed25519 con strumenti/genera-licenza.mjs, ⏻ chiude l'app, link serata ricordato).
-   DA FARE sul PC di Sean: npm install → npm run licenza -- --init → npm run dist → provare l'installer con 2 monitor.
+   @ghostery/adblocker-electron, ⏻ chiude l'app, link serata ricordato). Installer creato da Sean 8/12 (Crea installer.bat).
+   Licenze SEMPLIFICATE 8/12: codici KAR-XXXX-XXXX-XXXX in karaokeLicenses, gestiti da licenze.html (solo admin uid),
+   controllati online dall'app (3 giorni offline). Rifare l'installer dopo questa modifica e provare con 2 monitor.
 3. Temi anche sulla pagina ospiti (opzionale).
 
 ## Problemi aperti

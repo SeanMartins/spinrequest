@@ -53,7 +53,7 @@ const FAKE_FIREBASE = `
   window.__updates = []; window.__added = [];
   const params = new URLSearchParams(location.search);
   const anon = !!params.get('t');
-  const user = anon ? { uid: 'anonPC', isAnonymous: true } : { uid: 'dj1', isAnonymous: false };
+  const user = anon ? { uid: 'anonPC', isAnonymous: true } : { uid: window.__uid || 'dj1', isAnonymous: false };
   const listeners = [];
   const isTs = (v) => v && typeof v === 'object' && '__ts' in v;
   function wrap(v){ if (Array.isArray(v)) return v.map(wrap); if (isTs(v)) return { toDate: () => new Date(v.__ts), __ts: v.__ts }; if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = wrap(v[k]); return o; } return v; }
@@ -294,6 +294,27 @@ ok('nessun errore JavaScript', errors.length === 0, errors.join(' | '));
   ok('app: "Chiudi l\'app" chiude l\'app', (await ap.evaluate(() => window.__appCalls)).some((c) => c[0] === 'esci'));
   ok('app: avviso licenza in scadenza', (await ap.textContent('#toast')).includes('3 giorni'));
   await ap.close(); }
+
+// ── Pagina licenze (solo DjSeanMartins) ──
+{ const lp = await ctx.newPage(); await lp.setViewportSize({ width: 390, height: 844 });
+  await lp.goto(base + '/licenze.html'); await lp.waitForTimeout(300);
+  ok('licenze: un altro DJ non vede la pagina', await lp.isVisible('#noadmin') && !(await lp.isVisible('#main')));
+  await lp.addInitScript(() => { window.__uid = 'mkLIvGmW6NZ2QZHHj0vIhDtddYk1'; });
+  await lp.goto(base + '/licenze.html'); await lp.waitForSelector('#main:not(.hidden)');
+  await lp.fill('#n-cliente', 'Radisson Blu'); await lp.selectOption('#n-durata', '30'); await lp.click('#n-crea');
+  await lp.waitForFunction(() => /^KAR-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(document.getElementById('n-code').textContent));
+  const code = await lp.textContent('#n-code');
+  const lic = await lp.evaluate((c) => window.__store['karaokeLicenses/' + c], code);
+  ok('licenze: crea un codice KAR-XXXX-XXXX-XXXX per il cliente, 30 giorni', lic && lic.client === 'Radisson Blu' && lic.active === true && Math.abs(lic.expiresAt.__ts - Date.now() - 30 * 86400e3) < 60e3, code);
+  await lp.waitForSelector('.lic');
+  if (process.env.SHOT) await lp.screenshot({ path: process.env.SHOT + '/licenze.png', fullPage: true });
+  await lp.click('.lic .acts button:nth-child(3)');
+  await lp.waitForFunction((c) => window.__store['karaokeLicenses/' + c].expiresAt.__ts > Date.now() + 55 * 86400e3, code);
+  ok('licenze: +30 giorni allunga la scadenza', true);
+  await lp.click('.lic .acts button:nth-child(4)');
+  await lp.waitForFunction((c) => window.__store['karaokeLicenses/' + c].active === false, code);
+  ok('licenze: disattiva', true);
+  await lp.close(); }
 
 // ── 3. Pagina ospiti in modalità karaoke ──
 const g = await ctx.newPage();
