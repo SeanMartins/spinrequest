@@ -158,6 +158,9 @@ await screen.waitForFunction(() => document.getElementById('qr-idle').dataset.qr
 const qr = await screen.$eval('#qr-idle', (e) => e.dataset.qr);
 ok('schermo: QR punta alla pagina ospiti karaoke', qr.endsWith('/guest.html?e=KAR123&k=1'), qr);
 ok('schermo: prossimo cantante = Giulia', (await screen.textContent('#next-who')) === 'Giulia');
+ok('schermo: mostra la posizione nella coda (1/2)', (await screen.textContent('#next-lbl')).includes('1/2'));
+await screen.waitForFunction(() => document.getElementById('next-who').textContent === 'Gruppo Ufficio', null, { timeout: 7000 });
+ok('schermo: a schermo fermo le richieste in coda si alternano', (await screen.textContent('#next-lbl')).includes('2/2'));
 
 // Clic su Giulia: il primo video è bloccato → passa al secondo da solo
 await regia.click('.req:nth-child(2)');
@@ -227,7 +230,9 @@ ok('ospiti: etichetta nome o gruppo', (await g.textContent('#g-name-lbl')) === '
 ok('ospiti karaoke: solo YouTube, niente Spotify/Amazon/Scrivi', !(await g.isVisible('#src-tabs')) && await g.isVisible('#k-yt'));
 await g.fill('#guestName', 'Tavolo 4');
 await g.fill('#searchInput', 'Volare');
-await g.click('#g-send-btn');
+ok('ospiti: barra di invio in basso sempre visibile con il brano scritto', await g.isVisible('#g-send-main') && (await g.textContent('#send-bar-song')).includes('Volare'));
+if (process.env.SHOT) { await g.setViewportSize({ width: 390, height: 844 }); await g.screenshot({ path: process.env.SHOT + '/ospite-barra.png' }); }
+await g.click('#g-send-main');
 await g.waitForTimeout(400);
 const added = await g.evaluate(() => window.__added || []);
 ok('ospiti: dal QR karaoke la richiesta ha kind karaoke e sorgente YouTube', added.length === 1 && added[0].kind === 'karaoke' && added[0].source === 'youtube' && added[0].guestName === 'Tavolo 4', JSON.stringify(added));

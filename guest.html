@@ -79,6 +79,11 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
 .send-in{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:44px;height:42px;border-radius:12px;border:0;background:var(--grad);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(168,85,247,.35)}
 .send-in:disabled{opacity:.5}
 .send-in.ready{animation:pulse-ring 1.6s ease-in-out infinite}
+#send-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(480px,100%);z-index:50;padding:10px 16px calc(var(--sb) + 12px);
+  background:linear-gradient(180deg,rgba(7,7,20,0) 0%,rgba(7,7,20,.92) 28%,#070714 100%)}
+#send-bar .btn{font-size:16px;font-weight:800;padding:15px;border-radius:14px;letter-spacing:.2px}
+#send-bar-song{font-size:12px;color:var(--tx2);text-align:center;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:15px}
+#send-bar-song b{color:var(--tx)}
 </style>
 </head>
 <body>
@@ -116,7 +121,7 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
   </div>
 
   <!-- Main guest UI -->
-  <div id="main" style="display:none;padding:20px 16px;padding-bottom:calc(var(--sb)+24px)">
+  <div id="main" style="display:none;padding:20px 16px;padding-bottom:calc(var(--sb) + 130px)">
 
     <!-- Testata compatta: chi suona e quale serata -->
     <div id="g-hero" style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
@@ -271,6 +276,12 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
     </div>
 
 
+    <!-- Barra di invio sempre visibile in basso -->
+    <div id="send-bar">
+      <div id="send-bar-song"></div>
+      <button type="button" class="btn btn-primary" id="g-send-main" onclick="sendRequest()">🎵 Send request</button>
+    </div>
+
     <!-- Share experience -->
     <div style="text-align:center;margin-top:8px">
       <div style="font-size:11px;color:var(--tx3);margin-bottom:8px" id="g-share-lbl">Share your experience</div>
@@ -341,6 +352,7 @@ function applyGuestLang(l){
   s('g-tip-title',t.tipTitle);
   s('g-tip-sub',t.tipSub);
   s('g-skip-tip',t.skipTip);
+  s('g-send-main',t.sendBtn);
   ['g-send-btn','g-send-btn2'].forEach(id=>{const b=$(id);if(b){b.setAttribute('aria-label',t.sendBtn.replace(/^\S+\s/,''));b.title=b.getAttribute('aria-label');}});
   s('g-dj-info-lbl',t.djInfo||'DJ');
   if($('searchInput'))$('searchInput').placeholder=t.searchPh||'';
@@ -498,12 +510,14 @@ function selectTrack(idx){
   $('search-clear').style.display='none';
   if(previewAudio){previewAudio.pause();previewAudio=null;}
   $('g-send-btn')?.classList.add('ready');
+  updateSendBar();
 }
 
 function clearSelection(){
   selectedTrack=null;
   const sel=$('selected-song');if(sel)sel.style.display='none';
   $('g-send-btn')?.classList.remove('ready');
+  updateSendBar();
 }
 
 function clearSearch(){
@@ -575,6 +589,7 @@ async function sendRequest(){
 
   const btns=[$('g-send-btn'),$('g-send-btn2')].filter(Boolean);
   btns.forEach(b=>{b.textContent='…';b.disabled=true;b.classList.remove('ready');});
+  const mainBtn=$('g-send-main');if(mainBtn){mainBtn.disabled=true;mainBtn.style.opacity='.6';}
 
   const customTip=parseFloat($('customTip')?.value||0)||0;
   // Le regole accettano una mancia da 0 a 500 €: fuori da questo intervallo la richiesta verrebbe rifiutata
@@ -595,9 +610,11 @@ async function sendRequest(){
     $('success').style.display='flex';
     showIgFollow();
     btns.forEach(b=>{b.textContent='➤';b.disabled=false;});
+    if(mainBtn){mainBtn.disabled=false;mainBtn.style.opacity='';}
   }catch(e){
     toast('Error: '+e.message);
     btns.forEach(b=>{b.textContent='➤';b.disabled=false;});
+    if(mainBtn){mainBtn.disabled=false;mainBtn.style.opacity='';}
   }
 }
 
@@ -676,6 +693,17 @@ function buildShareBtns(djData){
 
 function buildSocialBtns(djData){buildDjCard(djData);}
 
+// Barra in basso: mostra cosa sta per essere inviato
+function updateSendBar(){
+  const el=$('send-bar-song');if(!el)return;
+  el.innerHTML='';
+  let t='';
+  if(selectedTrack) t=[selectedTrack.title,selectedTrack.artist].filter(Boolean).join(' — ');
+  else if(currentSrc==='manual') t=[($('songTitle')?.value||'').trim(),($('songArtist')?.value||'').trim()].filter(Boolean).join(' — ');
+  else t=($('searchInput')?.value||'').trim();
+  if(t){const b=document.createElement('b');b.textContent='🎵 '+t;el.appendChild(b);}
+}
+document.addEventListener('input',e=>{if(e.target&&['searchInput','songTitle','songArtist'].includes(e.target.id))updateSendBar();});
 // Pulsante facoltativo "Seguimi su Instagram" nella schermata di ringraziamento
 function igHandleOf(val){
   if(!val) return '';

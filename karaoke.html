@@ -331,7 +331,10 @@ function nextPending(skipRid) {
 }
 function pushNext() {
   const n = nextPending();
-  send({ t: 'next', next: n ? { singer: singerOf(n), title: n.title, artist: n.artist } : null });
+  // Le prossime richieste (fino a 8) in ordine di arrivo: lo schermo le fa scorrere a turno
+  const queue = requests.filter((r) => !r.played && r.id !== (now && now.rid)).slice(0, 8)
+    .map((r) => ({ singer: singerOf(r), title: r.title, artist: r.artist }));
+  send({ t: 'next', next: n ? { singer: singerOf(n), title: n.title, artist: n.artist } : null, queue });
 }
 
 // ── Avvio ──

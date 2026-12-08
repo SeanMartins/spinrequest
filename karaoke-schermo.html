@@ -32,6 +32,8 @@ body.playing .copy,body.paused .copy{display:none}
 #qr-box .copy2{font-size:.7vw;color:rgba(255,255,255,.4);margin-top:.4vh}
 #next{margin-top:6vh;padding:2.4vh 2vw;border-left:.4vw solid #ec4899;background:rgba(255,255,255,.04);border-radius:0 1.2vw 1.2vw 0;display:none}
 #next.on{display:block}
+#next.swap{animation:swapIn .6s ease}
+@keyframes swapIn{from{opacity:0;transform:translateY(1.5vh)}to{opacity:1;transform:none}}
 #next .lbl{font-size:1.3vw;letter-spacing:.3em;text-transform:uppercase;color:#ec4899}
 #next .who{font-size:3.6vw;font-weight:800;margin-top:.8vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #next .song{font-size:2vw;color:var(--tx2);margin-top:.4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -161,7 +163,7 @@ function drawCaptions() {
   const l = langNow();
   $('cap-idle').textContent = CAP[l] || CAP.en;
   $('cap-small').textContent = CAP[l] || CAP.en;
-  $('next-lbl').textContent = NEXT[l] || NEXT.en;
+  if (queue.length) drawQueueItem(); else $('next-lbl').textContent = NEXT[l] || NEXT.en;
   $('code-small').textContent = cfg.code ? 'CODE ' + cfg.code : '';
 }
 setInterval(() => { if (cfg.lang === 'auto') { rotIdx++; drawCaptions(); } }, 5000);
@@ -218,10 +220,23 @@ function applyConfig(c) {
   drawQr(); drawCaptions();
 }
 
-function showNext(n) {
-  const on = !!(n && n.title);
-  $('next').classList.toggle('on', on);
-  if (!on) return;
+// "Prossimo sul palco": a schermo fermo le prossime richieste scorrono a turno (1ª, 2ª, 3ª…)
+const AFTER = { it: 'A seguire', en: 'Coming up', fr: 'Ensuite', de: 'Danach', es: 'Después', pt: 'Depois' };
+let queue = [], qIdx = 0, qTimer = null;
+function showNext(n, list) {
+  queue = (list && list.length ? list : (n && n.title ? [n] : []));
+  qIdx = 0;
+  $('next').classList.toggle('on', queue.length > 0);
+  clearInterval(qTimer);
+  drawQueueItem();
+  if (queue.length > 1) qTimer = setInterval(() => { qIdx = (qIdx + 1) % queue.length; drawQueueItem(true); }, 5000);
+}
+function drawQueueItem(anim) {
+  const n = queue[qIdx]; if (!n) return;
+  const l = langNow();
+  $('next-lbl').textContent = (qIdx === 0 ? (NEXT[l] || NEXT.en) : (AFTER[l] || AFTER.en)) + (queue.length > 1 ? `  ·  ${qIdx + 1}/${queue.length}` : '');
+  const box = $('next');
+  if (anim) { box.classList.remove('swap'); void box.offsetWidth; box.classList.add('swap'); }
   $('next-who').textContent = n.singer || '🎤';
   $('next-song').textContent = [n.title, n.artist].filter(Boolean).join(' — ');
 }
@@ -287,7 +302,7 @@ ch.onmessage = (e) => {
   switch (m.t) {
     case 'ping': send({ t: 'pong' }); break;
     case 'config': applyConfig(m.cfg || {}); break;
-    case 'next': showNext(m.next); break;
+    case 'next': showNext(m.next, m.queue); break;
     case 'load': $('off').classList.remove('on'); load(m); break;
     case 'play': if (playerReady) player.playVideo(); break;
     case 'pause': if (playerReady) player.pauseVideo(); break;
