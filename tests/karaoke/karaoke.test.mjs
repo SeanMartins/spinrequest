@@ -257,6 +257,8 @@ await regia.waitForFunction(() => { const h = window.__store['karaokeControl/ev1
 ok('telecomando: lo stato pubblicato dice cosa è in onda', true);
 // 2) un telefono senza schermo: vede lo stato del PC e manda comandi invece di eseguirli
 { const tel = await ctx.newPage(); await tel.setViewportSize({ width: 390, height: 844 });
+  // il telefono è un altro dispositivo: non vede lo schermo del PC attraverso il canale del browser
+  await tel.addInitScript(() => { window.BroadcastChannel = class { postMessage() {} close() {} }; });
   await tel.goto(base + '/karaoke.html'); await tel.waitForSelector('.req');
   await tel.evaluate(() => { window.__store['karaokeControl/ev1'] = { hub: { at: Date.now(), st: 'playing', time: 30, dur: 200, vol: 80, now: { rid: 'r2', id: 'SAVEDWONDER', title: 'Wonderwall', artist: 'Oasis', singer: 'Gruppo Ufficio', channel: '', ci: 0, cands: [{ id: 'SAVEDWONDER', title: 'Wonderwall karaoke', channel: 'X' }] } } }; window.__notify(); });
   await tel.waitForFunction(() => document.getElementById('scr-txt').textContent.includes('Telecomando'), null, { timeout: 4000 });
@@ -278,6 +280,20 @@ await regia.waitForTimeout(300);
 ok('schermo: chiuso o spento', screen.isClosed() || await screen.$eval('#off', (e) => e.classList.contains('on')));
 
 ok('nessun errore JavaScript', errors.length === 0, errors.join(' | '));
+
+// ── App per Windows (ponte srApp simulato) ──
+{ const ap = await ctx.newPage();
+  await ap.addInitScript(() => { window.__appCalls = []; window.srApp = { info: async () => ({ app: true, licenza: { cliente: 'Prova', giorni: 3 } }), salvaLicenza: async () => ({ ok: true }), salvaLink: async (l) => { window.__appCalls.push(['link', l]); return { ok: /karaoke\.html\?t=/.test(l) }; }, apriSchermo: async (u) => { window.__appCalls.push(['schermo', u]); }, esci: async () => { window.__appCalls.push(['esci']); } }; });
+  await ap.goto(base + '/karaoke.html'); await ap.waitForSelector('.req');
+  await ap.click('#open-scr');
+  const calls = await ap.evaluate(() => window.__appCalls);
+  ok('app: "Apri schermo" chiede all\'app di aprirlo sul 2° monitor (niente popup)', calls.some((c) => c[0] === 'schermo' && c[1].endsWith('/karaoke-schermo.html')), JSON.stringify(calls));
+  await ap.click('#power');
+  ok('app: spento → pulsante "Chiudi l\'app"', await ap.isVisible('#off-quit') && !(await ap.isVisible('#off-back')));
+  await ap.click('#off-quit');
+  ok('app: "Chiudi l\'app" chiude l\'app', (await ap.evaluate(() => window.__appCalls)).some((c) => c[0] === 'esci'));
+  ok('app: avviso licenza in scadenza', (await ap.textContent('#toast')).includes('3 giorni'));
+  await ap.close(); }
 
 // ── 3. Pagina ospiti in modalità karaoke ──
 const g = await ctx.newPage();

@@ -23,8 +23,9 @@ Online: main = karaoke completo (8/12/2026) · regole Firestore pubblicate 8/12 
 1. FATTO (codice) 8/12: telecomando dal telefono via karaokeControl/{eventId} (hub = PC con schermo, cmd = comandi).
    Regole pubblicate 8/12 (karaokeControl + karaokeCache). Da provare dal vivo telefono + PC.
    Memoria canzoni: karaokeCache/{titolo__artista} (scelta DJ = preferita) + s-maxage 7 giorni su /api/karaoke.
-2. App Windows (Electron): avvio sul 2° monitor, autoplay senza clic, blocco pubblicità integrato, licenza a scadenza,
-   installer con karaoke-app/build/installer.nsh (uBlock Origin Lite in Chrome/Edge).
+2. App Windows (Electron) in karaoke-app/: FATTO il codice 8/12 (schermo sul 2° monitor, autoplay, blocco pubblicità
+   @ghostery/adblocker-electron, licenza Ed25519 con strumenti/genera-licenza.mjs, ⏻ chiude l'app, link serata ricordato).
+   DA FARE sul PC di Sean: npm install → npm run licenza -- --init → npm run dist → provare l'installer con 2 monitor.
 3. Temi anche sulla pagina ospiti (opzionale).
 
 ## Problemi aperti

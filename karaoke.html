@@ -170,6 +170,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <label class="field"><span>Password</span><input class="input" id="l-pw" type="password" autocomplete="current-password" required></label>
     <button class="btn btn-primary btn-block" type="submit">Accedi</button>
     <div class="err" id="l-err"></div>
+    <div id="app-link" class="hidden" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--b)">
+      <div class="hint" style="margin:0 0 8px">Oppure, senza password, incolla il link della serata creato dal DJ:</div>
+      <div class="row"><input class="input" id="app-link-url" placeholder="https://…/karaoke.html?t=…"><button class="btn" id="app-link-go" type="button">Apri</button></div>
+    </div>
   </form>
 </div>
 
@@ -301,7 +305,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <div id="offscreen" class="hidden">
   <h1>Karaoke spento</h1>
   <p>Lo schermo è chiuso e la musica è ferma.</p>
-  <div class="row"><button class="btn btn-primary" id="power-on" type="button">⏻ Riaccendi</button><a class="btn" href="index.html">Torna a SpinRequest</a></div>
+  <div class="row"><button class="btn btn-primary" id="power-on" type="button">⏻ Riaccendi</button><a class="btn" href="index.html" id="off-back">Torna a SpinRequest</a><button class="btn hidden" id="off-quit" type="button">✕ Chiudi l'app</button></div>
 </div>
 <div id="toast"></div>
 
@@ -365,6 +369,8 @@ function drawScreenStatus() {
 }
 
 function openScreen() {
+  // Nell'app per Windows lo schermo va da solo a tutto schermo sul 2° monitor
+  if (window.srApp) { window.srApp.apriSchermo(location.origin + '/karaoke-schermo.html'); return; }
   if (scrWin && !scrWin.closed) { scrWin.focus(); return; }
   // La finestra va aperta subito, dentro il clic: dopo un "await" il browser la bloccherebbe.
   scrWin = window.open('karaoke-schermo.html', 'srKaraokeScreen', 'popup,width=1280,height=720');
@@ -548,6 +554,7 @@ async function bootLink() {
     $('link-pill-t').textContent = (events[0].name || 'Serata') + ' · fino alle ' + exp.toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
     $('back-btn').classList.add('hidden'); $('link-panel').classList.add('hidden');
     selectEvent(ev.id);
+    if (window.srApp) window.srApp.salvaLink(location.href);   // all'avvio successivo l'app riapre questo link
     clearInterval(linkTimer);
     linkTimer = setInterval(async () => {
       if (Date.now() >= exp.getTime()) { clearInterval(linkTimer); return linkError('Link scaduto', 'Il tempo di questo link è finito: il karaoke si è spento. Chiedi al DJ un link nuovo.'); }
@@ -961,6 +968,21 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'f' || e.key === 'F') markDone();
 });
 
+// ── Dentro l'app per Windows ──
+if (window.srApp) {
+  document.documentElement.classList.add('in-app');
+  $('app-link').classList.remove('hidden');
+  $('off-back').classList.add('hidden'); $('off-quit').classList.remove('hidden');
+  $('off-quit').addEventListener('click', () => window.srApp.esci());
+  $('app-link-go').addEventListener('click', async () => {
+    const r = await window.srApp.salvaLink($('app-link-url').value);
+    if (!r.ok) $('l-err').textContent = 'Questo non è un link karaoke di SpinRequest.';
+  });
+  document.querySelectorAll('.hint').forEach((h) => { if (/uBlock/.test(h.textContent)) h.textContent = 'Pubblicità YouTube: bloccata dall\'app.'; });
+  window.srApp.info().then((i) => {
+    if (i && i.licenza && i.licenza.giorni <= 7) toast('Licenza: mancano ' + i.licenza.giorni + ' giorni alla scadenza');
+  }).catch(() => {});
+}
 boot();
 </script>
 </body>

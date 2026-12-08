@@ -1,0 +1,62 @@
+{
+  "name": "spinrequest-karaoke",
+  "productName": "SpinRequest Karaoke",
+  "version": "1.0.0",
+  "description": "Karaoke a doppio monitor di SpinRequest: regia sul monitor principale, schermo con testo e QR sul secondo.",
+  "author": "DjSeanMartins",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node strumenti/prova-licenza.mjs",
+    "licenza": "node strumenti/genera-licenza.mjs",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.5.0",
+    "cross-fetch": "^4.0.0"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "app.spinrequest.karaoke",
+    "productName": "SpinRequest Karaoke",
+    "copyright": "© DjSeanMartins",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "licenza.js",
+      "licenza-pubblica.pem",
+      "pagine/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "SpinRequest-Karaoke-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "SpinRequest Karaoke",
+      "include": "build/installer.nsh"
+    }
+  }
+}
