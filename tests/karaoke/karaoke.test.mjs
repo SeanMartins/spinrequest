@@ -183,15 +183,26 @@ await regia.selectOption('#c-pos', 'tl');
 await screen.waitForFunction(() => document.getElementById('qr-box').className === 'tl');
 ok('schermo: testo QR in tedesco', (await screen.textContent('#cap-small')) === 'Scannen und Song wünschen');
 await regia.selectOption('#c-theme', 'xmas-horror');
-await screen.waitForFunction(() => document.body.classList.contains('th-xh'));
+await screen.waitForFunction(() => document.getElementById('kicker').textContent.includes('Horror'));
 ok('schermo: tema Natale horror attivo', (await screen.textContent('#kicker')).includes('Xmas Horror') && (await screen.$$('#lights .bulb')).length === 22);
 if (process.env.SHOT) { await screen.evaluate(() => document.body.classList.replace('playing', 'idle')); await screen.waitForTimeout(800); await screen.screenshot({ path: process.env.SHOT + '/schermo-natale-horror.png' }); await screen.evaluate(() => document.body.classList.replace('idle', 'playing')); }
 await regia.selectOption('#c-theme', 'inferno');
-await screen.waitForFunction(() => document.body.classList.contains('th-inf'));
+await screen.waitForFunction(() => document.getElementById('kicker').textContent.includes('Hell'));
 ok('schermo: tema Natale all\'Inferno attivo', (await screen.textContent('#kicker')).includes('Hell') && (await screen.$$('#flames')).length === 1);
 if (process.env.SHOT) { await screen.evaluate(() => document.body.classList.replace('playing', 'idle')); await screen.waitForTimeout(1500); await screen.screenshot({ path: process.env.SHOT + '/schermo-inferno.png' }); await screen.evaluate(() => document.body.classList.replace('idle', 'playing')); }
+// Genera tema da descrizione
+await regia.click('#th-gen summary');
+await regia.fill('#tg-desc', 'Halloween con viola e verde');
+await regia.click('#tg-go');
+await screen.waitForFunction(() => document.getElementById('kicker').textContent.includes('Halloween'));
+const grad = await screen.evaluate(() => document.body.style.getPropertyValue('--t-grad'));
+ok('genera tema: da "Halloween con viola e verde" → tema Halloween con i colori chiesti', grad.includes('#9b4dff') && grad.includes('#1fd15a'), grad);
+if (process.env.SHOT) { await screen.evaluate(() => document.body.classList.replace('playing', 'idle')); await screen.waitForTimeout(800); await screen.screenshot({ path: process.env.SHOT + '/schermo-generato.png' }); await regia.screenshot({ path: process.env.SHOT + '/regia-genera.png', fullPage: true }); await screen.evaluate(() => document.body.classList.replace('idle', 'playing')); }
+await regia.fill('#tg-name', 'Halloween viola');
+await regia.click('#tg-save');
+ok('genera tema: salvato tra "I miei temi"', (await regia.$$eval('#c-theme optgroup option', (o) => o.map((x) => x.textContent))).includes('Halloween viola'));
 await regia.selectOption('#c-theme', 'standard');
-await screen.waitForFunction(() => !document.body.classList.contains('th-xh'));
+await screen.waitForFunction(() => !document.body.classList.contains('themed'));
 ok('schermo: QR con lingua', (await screen.$eval('#qr-small', (e) => e.dataset.qr)).endsWith('&k=1&lang=de'));
 
 // Fine del brano → Giulia diventa verde

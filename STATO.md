@@ -14,6 +14,9 @@ Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/k
   il PC entra con accesso anonimo e si registra in karaokeDevices/{uid}; le regole gli lasciano solo played/playedAt/ytId/ytTitle
   delle richieste karaoke di quella serata. Revoca = cancellare il link. Serve 'Anonimo' attivo in Firebase Authentication.
 
+- Temi schermo: oggetti tema (colori, carattere Google Fonts, effetto neve/braci/coriandoli/stelle/bolle, luci, fiamme, nebbia)
+  in karaoke.html (THEMES + 'Genera tema' da parole chiave e colori), salvati per PC in localStorage; lo schermo li applica con variabili CSS.
+
 ## Ultimo lavoro (8/12)
 - Regole Firestore più strette + .vercelignore (ramo fix/regole-sicurezza, NON ancora pubblicate).
 - Karaoke: coda in ordine di arrivo con pallino rosso/verde, clic = parte la versione karaoke sullo schermo,

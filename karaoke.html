@@ -106,6 +106,8 @@ section{min-height:0;display:flex;flex-direction:column}
 .row .input{flex:1}
 .hint{font-size:12px;color:var(--tx3);margin-top:8px;line-height:1.5}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+input[type=color]{width:44px;height:36px;padding:2px;border-radius:8px;border:1px solid var(--b2);background:var(--bg2)}
 kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1px solid var(--b2);color:var(--tx2)}
 
 #offscreen{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(8,8,15,.94);text-align:center}
@@ -218,9 +220,30 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
             </select></label>
         </div>
         <label class="field"><span>Tema grafico dello schermo</span>
-          <select class="sel" id="c-theme" style="max-width:none;width:100%">
-            <option value="standard">Standard SpinRequest</option><option value="inferno">🔥🎄 Natale all'Inferno</option><option value="xmas-horror">🎄💀 Natale horror</option>
-          </select></label>
+          <select class="sel" id="c-theme" style="max-width:none;width:100%"></select></label>
+        <details id="th-gen" style="margin:-2px 0 12px">
+          <summary class="btn" style="width:100%;justify-content:flex-start">✨ Genera tema</summary>
+          <div style="padding:12px 2px 2px">
+            <div class="row"><input class="input" id="tg-desc" placeholder="Descrivi la festa: es. Halloween, anni 80 neon, matrimonio oro e bianco"><button class="btn btn-primary" id="tg-go" type="button">Genera</button></div>
+            <div class="hint" id="tg-hint" style="margin-bottom:10px">Scrivi il tema della serata: colori, carattere ed effetti si preparano da soli e li vedi subito sullo schermo. Poi puoi ritoccarli.</div>
+            <div class="grid2">
+              <label class="field"><span>Scritta in alto</span><input class="input" id="tg-kicker" maxlength="40"></label>
+              <label class="field"><span>Carattere</span><select class="sel" id="tg-font" style="max-width:none;width:100%">
+                <option value="">Standard</option><option>Creepster</option><option>Monoton</option><option>Bebas Neue</option><option>Bungee</option><option>Pacifico</option><option>Great Vibes</option><option>Cinzel</option><option>Mountains of Christmas</option><option>Press Start 2P</option></select></label>
+            </div>
+            <div class="field"><span>Colori</span><div class="row"><input type="color" id="tg-c1"><input type="color" id="tg-c2"><input type="color" id="tg-c3"><span class="hint" style="margin:0">sfondo</span><input type="color" id="tg-bg"></div></div>
+            <div class="grid2">
+              <label class="field"><span>Effetto</span><select class="sel" id="tg-fx" style="max-width:none;width:100%">
+                <option value="none">Nessuno</option><option value="snow">Neve</option><option value="bloody">Neve con gocce rosse</option><option value="embers">Braci</option><option value="confetti">Coriandoli</option><option value="stars">Stelle</option><option value="bubbles">Bolle</option></select></label>
+              <div class="field"><span>Extra</span>
+                <label class="chk"><input type="checkbox" id="tg-lights"> Luci</label>
+                <label class="chk"><input type="checkbox" id="tg-flames"> Fiamme</label>
+                <label class="chk"><input type="checkbox" id="tg-fog"> Nebbia</label>
+                <label class="chk"><input type="checkbox" id="tg-pulse"> Bagliore che pulsa</label></div>
+            </div>
+            <div class="row"><input class="input" id="tg-name" placeholder="Nome del tema" maxlength="40"><button class="btn btn-primary" id="tg-save" type="button">Salva tema</button><button class="btn" id="tg-del" type="button">Elimina</button></div>
+          </div>
+        </details>
         <label class="chk"><input type="checkbox" id="c-qr" checked> Mostra il QR anche durante la canzone</label>
         <div class="hint">Pubblicità YouTube: sul PC della regia installa <b>uBlock Origin Lite</b> di Raymond Hill, versione ufficiale per <a href="https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh" target="_blank" rel="noopener" style="color:var(--ac)">Chrome ↗</a> o <a href="https://microsoftedge.microsoft.com/addons/detail/ublock-origin-lite/cimighlppcgcoapaliogpjjdehbnofhn" target="_blank" rel="noopener" style="color:var(--ac)">Edge ↗</a>. Vale anche per la finestra dello schermo; l'app per Windows la propone da sola all'installazione.</div>
         <div class="hint">Tasti: <kbd>Spazio</kbd> play/pausa · <kbd>N</kbd> prossima · <kbd>S</kbd> stop · <kbd>F</kbd> fatta. La finestra schermo va trascinata sul 2° monitor: doppio clic per lo schermo intero.</div>
@@ -337,6 +360,87 @@ function pushNext() {
   send({ t: 'next', next: n ? { singer: singerOf(n), title: n.title, artist: n.artist } : null, queue });
 }
 
+// ── Temi dello schermo ──
+const THEMES = [
+  { id: 'standard', name: 'Standard SpinRequest' },
+  { id: 'inferno', name: "🔥🎄 Natale all'Inferno", kicker: 'Xmas in Hell', colors: ['#fff3a0', '#ff7a00', '#b00000'], glow: '#ff4000', accent: '#ff7a1a', bg: '#0a0201', font: 'Creepster', fx: 'embers', lights: true, lightColors: ['#ff2a00', '#ff8a00', '#ffd000', '#c80000'], flames: true, pulse: true },
+  { id: 'xmas-horror', name: '🎄💀 Natale horror', kicker: 'Xmas Horror Night', colors: ['#ff3b3b', '#d10000', '#5c0000'], glow: '#ff0000', accent: '#ff3b3b', bg: '#070203', font: 'Creepster', fx: 'bloody', lights: true, lightColors: ['#ff2020', '#18c04a', '#ffd23a', '#3a7bff'], fog: true, spooky: true },
+  { id: 'natale', name: '🎄 Natale', kicker: 'Merry Christmas', colors: ['#ffffff', '#ff3b3b', '#1fa64a'], glow: '#ffd23a', accent: '#ff4d4d', bg: '#03100a', font: 'Mountains of Christmas', fx: 'snow', lights: true, lightColors: ['#ff2020', '#18c04a', '#ffd23a', '#3a7bff'] },
+  { id: 'capodanno', name: '🥂 Capodanno', kicker: "New Year's Eve", colors: ['#fff6d6', '#e8c26a', '#b08a3c'], glow: '#e8c26a', accent: '#e8c26a', bg: '#07070a', font: 'Bebas Neue', fx: 'confetti', pulse: true },
+  { id: 'halloween', name: '🎃 Halloween', kicker: 'Halloween Night', colors: ['#ffb000', '#ff6a00', '#7a1fa2'], glow: '#ff6a00', accent: '#ff8a00', bg: '#0b0410', font: 'Creepster', fx: 'stars', fog: true, spooky: true, lights: true, lightColors: ['#ff6a00', '#7a1fa2', '#3cff6a'] },
+  { id: 'anni80', name: '🕹 Anni 80 neon', kicker: '80s Night', colors: ['#00e5ff', '#ff2bd6', '#7c3aed'], glow: '#ff2bd6', accent: '#00e5ff', bg: '#07021a', font: 'Monoton', fx: 'stars', pulse: true },
+  { id: 'disco', name: '🪩 Disco', kicker: 'Disco Fever', colors: ['#ffd700', '#ff4fd8', '#7b5cff'], glow: '#ff4fd8', accent: '#ffd700', bg: '#0a0414', font: 'Bungee', fx: 'confetti', pulse: true },
+  { id: 'matrimonio', name: '💍 Matrimonio', kicker: 'Wedding Party', colors: ['#fffaf0', '#e8c26a', '#c79a4a'], glow: '#e8c26a', accent: '#e8c26a', bg: '#0b0906', font: 'Great Vibes', fx: 'bubbles' },
+  { id: 'estate', name: '🌴 Estate', kicker: 'Summer Party', colors: ['#ffe066', '#ff8a3d', '#00c2a8'], glow: '#ff8a3d', accent: '#00c2a8', bg: '#04141a', font: 'Pacifico', fx: 'bubbles' },
+  { id: 'compleanno', name: '🎂 Compleanno', kicker: 'Birthday Party', colors: ['#ffd23a', '#ff4fa3', '#3ab0ff'], glow: '#ff4fa3', accent: '#ffd23a', bg: '#0a0614', font: 'Bungee', fx: 'confetti' },
+  { id: 'retro', name: '👾 Retro gaming', kicker: 'Game Over Night', colors: ['#b6ff3a', '#3aff8a', '#00b3ff'], glow: '#3aff8a', accent: '#b6ff3a', bg: '#020a06', font: 'Press Start 2P', fx: 'stars' },
+  { id: 'elegante', name: '🎩 Elegante', kicker: 'Gala Night', colors: ['#ffffff', '#d9d9e3', '#9aa0b5'], glow: '#c9cbe0', accent: '#d9d9e3', bg: '#050507', font: 'Cinzel', fx: 'stars' },
+];
+// Parole chiave (italiano e inglese) → tema di partenza
+const THEME_WORDS = [
+  [/inferno|hell|diavol|devil|fuoco|fiamm|fire/, 'inferno'],
+  [/horror|zombie|sangue|blood|paura|scary|incubo/, 'xmas-horror'],
+  [/halloween|zucc|pumpkin|strega|witch|fantasm|ghost/, 'halloween'],
+  [/capodanno|new ?year|countdown|31 dicembre/, 'capodanno'],
+  [/natal|xmas|christmas|babbo|santa|renne|neve|snow/, 'natale'],
+  [/anni ?80|80s|eighties|neon|synth|retrowave|vaporwave/, 'anni80'],
+  [/disco|funk|70|seventies|boogie|glitter/, 'disco'],
+  [/matrimon|wedding|sposi|nozze|bride/, 'matrimonio'],
+  [/estat|summer|tropical|hawai|spiaggia|beach|piscina|pool/, 'estate'],
+  [/compleann|birthday|festa dei \d|18 ?anni|50 ?anni/, 'compleanno'],
+  [/gaming|videogioc|arcade|pixel|retro game|8 ?bit/, 'retro'],
+  [/gala|elegant|black tie|aziendal|corporate|premiazion/, 'elegante'],
+];
+const COLOR_WORDS = { rosso: '#ff2a2a', red: '#ff2a2a', blu: '#2f7bff', blue: '#2f7bff', azzurro: '#3ac8ff', verde: '#1fd15a', green: '#1fd15a', oro: '#e8c26a', gold: '#e8c26a', argento: '#cfd3dc', silver: '#cfd3dc', viola: '#9b4dff', purple: '#9b4dff', rosa: '#ff4fb0', pink: '#ff4fb0', arancio: '#ff8a1f', orange: '#ff8a1f', giallo: '#ffd23a', yellow: '#ffd23a', bianco: '#ffffff', white: '#ffffff', nero: '#111111', black: '#111111', fucsia: '#ff2bd6', turchese: '#19d3c5' };
+function generateTheme(desc) {
+  const d = String(desc || '').toLowerCase();
+  const hit = THEME_WORDS.find(([re]) => re.test(d));
+  const base = hit ? THEMES.find((t) => t.id === hit[1]) : { kicker: '', colors: ['#4f8ef7', '#a855f7', '#ec4899'], glow: '#a855f7', accent: '#ec4899', bg: '#06060c', font: 'Bebas Neue', fx: 'stars' };
+  const t = JSON.parse(JSON.stringify(base));
+  const cols = []; Object.keys(COLOR_WORDS).forEach((w) => { const i = d.indexOf(w); if (i >= 0) cols.push([i, COLOR_WORDS[w]]); });
+  cols.sort((a, b) => a[0] - b[0]);
+  const picked = [...new Set(cols.map((c) => c[1]))].filter((c) => c !== '#111111').slice(0, 3);
+  if (picked.length) {
+    while (picked.length < 3) picked.push(picked[picked.length - 1]);
+    t.colors = picked; t.glow = picked[2]; t.accent = picked[1]; t.lightColors = picked;
+    if (cols.some((c) => c[1] === '#111111')) t.bg = '#030303';
+  }
+  t.id = 'gen'; t.name = String(desc || '').trim().slice(0, 40) || 'Tema generato';
+  if (!hit && desc) t.kicker = String(desc).trim().slice(0, 30);
+  t.matched = hit ? (THEMES.find((x) => x.id === hit[1]) || {}).name : '';
+  return t;
+}
+function themeById(id) {
+  const all = THEMES.concat(store.get('sr_karaoke_themes', []));
+  const t = all.find((x) => x.id === id);
+  if (!t || t.id === 'standard') return id === 'gen' ? cfg.themeDef : null;
+  return JSON.parse(JSON.stringify(t));
+}
+function fillThemeSelect() {
+  const sel = $('c-theme'); sel.innerHTML = '';
+  const mine = store.get('sr_karaoke_themes', []);
+  const add = (t, g) => { const o = el('option', null, t.name); o.value = t.id; (g || sel).append(o); };
+  THEMES.forEach((t) => add(t));
+  if (mine.length) { const g = document.createElement('optgroup'); g.label = 'I miei temi'; mine.forEach((t) => add(t, g)); sel.append(g); }
+  if (cfg.theme === 'gen') { const o = el('option', null, '✨ Tema generato (non salvato)'); o.value = 'gen'; sel.append(o); }
+  sel.value = cfg.theme || 'standard';
+  if (!sel.value) { sel.value = 'standard'; cfg.theme = 'standard'; }
+}
+function fillEditor(t) {
+  t = t || { colors: ['#4f8ef7', '#a855f7', '#ec4899'], bg: '#06060c' };
+  const c = t.colors || ['#4f8ef7', '#a855f7', '#ec4899'];
+  $('tg-kicker').value = t.kicker || ''; $('tg-font').value = t.font || '';
+  $('tg-c1').value = c[0]; $('tg-c2').value = c[1] || c[0]; $('tg-c3').value = c[2] || c[1] || c[0]; $('tg-bg').value = t.bg || '#06060c';
+  $('tg-fx').value = t.fx || 'none'; $('tg-lights').checked = !!t.lights; $('tg-flames').checked = !!t.flames; $('tg-fog').checked = !!t.fog; $('tg-pulse').checked = !!t.pulse;
+}
+function readEditor() {
+  const prev = cfg.themeDef || {};
+  const colors = [$('tg-c1').value, $('tg-c2').value, $('tg-c3').value];
+  return { ...prev, id: cfg.theme && cfg.theme !== 'standard' ? cfg.theme : 'gen', name: prev.name || 'Tema', kicker: $('tg-kicker').value.trim(), font: $('tg-font').value,
+    colors, glow: colors[2], accent: colors[1], bg: $('tg-bg').value, fx: $('tg-fx').value, lights: $('tg-lights').checked,
+    lightColors: prev.lightColors && prev.lights ? prev.lightColors : colors, flames: $('tg-flames').checked, fog: $('tg-fog').checked, pulse: $('tg-pulse').checked };
+}
+
 // ── Avvio ──
 // Link per il PC del karaoke (karaoke.html?t=CODICE): niente accesso con password.
 // Il PC entra in modo anonimo e si registra sul link (karaokeDevices/{uid}); le regole Firestore
@@ -347,7 +451,9 @@ let linkSession = null, linkTimer = null;
 function boot() {
   firebase.initializeApp(FIREBASE_CONFIG);
   AUTH = firebase.auth(); DB = firebase.firestore();
-  $('c-lang').value = cfg.lang; $('c-pos').value = cfg.qrPos; $('c-qr').checked = cfg.qrShow; $('c-theme').value = cfg.theme || 'standard';
+  $('c-lang').value = cfg.lang; $('c-pos').value = cfg.qrPos; $('c-qr').checked = cfg.qrShow;
+  if (cfg.theme !== 'gen') cfg.themeDef = themeById(cfg.theme || 'standard');
+  fillThemeSelect(); fillEditor(cfg.themeDef);
   $('hide-done').checked = store.get('sr_karaoke_hide', false);
   if (LINK_TOKEN) return bootLink();
   AUTH.onAuthStateChanged((u) => {
@@ -668,7 +774,25 @@ $('hide-done').addEventListener('change', () => { store.set('sr_karaoke_hide', $
 $('c-lang').addEventListener('change', () => { cfg.lang = $('c-lang').value; pushConfig(); });
 $('c-pos').addEventListener('change', () => { cfg.qrPos = $('c-pos').value; pushConfig(); });
 $('c-qr').addEventListener('change', () => { cfg.qrShow = $('c-qr').checked; pushConfig(); });
-$('c-theme').addEventListener('change', () => { cfg.theme = $('c-theme').value; pushConfig(); });
+$('c-theme').addEventListener('change', () => { cfg.theme = $('c-theme').value; cfg.themeDef = themeById(cfg.theme); fillEditor(cfg.themeDef); pushConfig(); });
+$('tg-go').addEventListener('click', () => {
+  const t = generateTheme($('tg-desc').value);
+  cfg.theme = 'gen'; cfg.themeDef = t; fillThemeSelect(); fillEditor(t); $('tg-name').value = t.name; pushConfig();
+  $('tg-hint').textContent = t.matched ? 'Tema generato da: ' + t.matched + '. Ritocca quello che vuoi e premi Salva tema.' : 'Non ho riconosciuto il tema: ho preparato una base con i colori indicati. Ritoccala e salvala.';
+});
+$('tg-desc').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('tg-go').click(); });
+['tg-kicker', 'tg-font', 'tg-c1', 'tg-c2', 'tg-c3', 'tg-bg', 'tg-fx', 'tg-lights', 'tg-flames', 'tg-fog', 'tg-pulse'].forEach((id) =>
+  $(id).addEventListener('input', () => { cfg.themeDef = readEditor(); if (cfg.theme === 'standard') cfg.theme = 'gen'; pushConfig(); }));
+$('tg-save').addEventListener('click', () => {
+  const t = readEditor(); t.name = ($('tg-name').value.trim() || t.kicker || 'Tema').slice(0, 40); t.id = 'my-' + Date.now().toString(36);
+  const list = store.get('sr_karaoke_themes', []); list.push(t); store.set('sr_karaoke_themes', list);
+  cfg.theme = t.id; cfg.themeDef = t; fillThemeSelect(); pushConfig(); toast('Tema salvato: ' + t.name);
+});
+$('tg-del').addEventListener('click', () => {
+  if (!String(cfg.theme).startsWith('my-')) return toast('Si possono eliminare solo i temi salvati da te');
+  store.set('sr_karaoke_themes', store.get('sr_karaoke_themes', []).filter((t) => t.id !== cfg.theme));
+  cfg.theme = 'standard'; cfg.themeDef = null; fillThemeSelect(); fillEditor(null); pushConfig(); toast('Tema eliminato');
+});
 
 function powerOff() {
   powered = false; send({ t: 'off' });
