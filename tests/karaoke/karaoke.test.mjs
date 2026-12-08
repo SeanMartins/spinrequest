@@ -43,9 +43,10 @@ const FAKE_FIREBASE = `
   const db = window.__db = { events: {
     ev1: { djUid: 'dj1', name: 'Festa', code: 'KAR123', active: true, createdAt: '2026-12-08T20:00:00Z',
       requests: {
-        r1: { title: 'Hello', artist: 'Adele', guestName: 'Giulia', played: false, createdAt: '2026-12-08T21:00:00Z' },
-        r2: { title: 'Wonderwall', artist: 'Oasis', guestName: 'Gruppo Ufficio', played: false, createdAt: '2026-12-08T21:01:00Z', ytId: 'SAVEDWONDER' },
-        r3: { title: 'Bohemian Rhapsody', artist: 'Queen', guestName: '', played: true, createdAt: '2026-12-08T20:30:00Z' },
+        r1: { kind: 'karaoke', title: 'Hello', artist: 'Adele', guestName: 'Giulia', played: false, createdAt: '2026-12-08T21:00:00Z' },
+        r2: { kind: 'karaoke', title: 'Wonderwall', artist: 'Oasis', guestName: 'Gruppo Ufficio', played: false, createdAt: '2026-12-08T21:01:00Z', ytId: 'SAVEDWONDER' },
+        rDJ: { title: 'Levitating', artist: 'Dua Lipa', guestName: 'Marco', played: false, createdAt: '2026-12-08T20:45:00Z' },
+        r3: { kind: 'karaoke', title: 'Bohemian Rhapsody', artist: 'Queen', guestName: '', played: true, createdAt: '2026-12-08T20:30:00Z' },
       } } } };
   window.__updates = [];
   const listeners = [];
@@ -117,7 +118,7 @@ regia.on('pageerror', (e) => errors.push('regia ' + e.message));
 await regia.goto(base + '/karaoke.html');
 await regia.waitForSelector('.req');
 const rows = await regia.$$eval('.req', (els) => els.map((e) => e.querySelector('.who').textContent));
-ok('regia: ordine di arrivo', rows.join('|') === 'Ospite|Giulia|Gruppo Ufficio', rows.join('|'));
+ok('regia: ordine di arrivo, solo richieste karaoke (quella per il DJ non compare)', rows.join('|') === 'Ospite|Giulia|Gruppo Ufficio', rows.join('|'));
 ok('regia: fatta in verde', await regia.$eval('.req.done .who', (e) => e.textContent) === 'Ospite');
 ok('regia: conteggio', (await regia.textContent('#q-count')).includes('2 da fare'));
 await regia.waitForTimeout(300);

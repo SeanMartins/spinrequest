@@ -346,7 +346,8 @@ function selectEvent(id) {
   if (!event) return;
   if (!event.active) toast('Questa serata è chiusa: gli ospiti non possono inviare richieste');
   unReq = DB.collection('events').doc(event.id).collection('requests').onSnapshot((s) => {
-    requests = s.docs.map((d) => ({ id: d.id, ...d.data() }))
+    // Solo le richieste arrivate dal QR karaoke: quelle per il DJ restano nell'app SpinRequest
+    requests = s.docs.map((d) => ({ id: d.id, ...d.data() })).filter((r) => r.kind === 'karaoke')
       .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
     drawQueue(); pushNext(); prefetch();
   }, (err) => { console.error(err); $('queue').innerHTML = '<div class="empty">Non riesco a leggere le richieste. Controlla la connessione.</div>'; });

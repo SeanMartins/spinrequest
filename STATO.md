@@ -7,7 +7,8 @@ Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/k
 - Esistono due restyling non pubblicati (restyling-2026 e restyling-locale-novembre): scegliere quale tenere prima di riportarlo.
 - Karaoke v1 = pagine web (karaoke.html regia + karaoke-schermo.html sul 2° monitor), canale BroadcastChannel "sr-karaoke".
   Versione karaoke cercata con YouTube Data API (api/karaoke.js, variabile Vercel YT_API_KEY), salvata sulla richiesta (ytId, ytTitle).
-- Ospiti dal QR dello schermo: guest.html?e=CODICE&k=1(&lang=xx): testi "nome o gruppo".
+- Ospiti dal QR dello schermo: guest.html?e=CODICE&k=1(&lang=xx): testi "nome o gruppo", la richiesta ha kind:"karaoke".
+  La regia karaoke mostra solo kind karaoke; la coda del DJ (index.html) le esclude. Stessa serata, code separate.
 
 ## Ultimo lavoro (8/12)
 - Regole Firestore più strette + .vercelignore (ramo fix/regole-sicurezza, NON ancora pubblicate).

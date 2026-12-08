@@ -26,7 +26,7 @@ service cloud.firestore {
       match /requests/{requestId} {
         allow read: if true;
         // Campi ammessi in elenco chiuso; una richiesta nasce sempre "da suonare" (2026-12-07)
-        allow create: if request.resource.data.keys().hasOnly(['title', 'artist', 'album', 'thumb', 'guestName', 'source', 'tip', 'played', 'createdAt'])
+        allow create: if request.resource.data.keys().hasOnly(['title', 'artist', 'album', 'thumb', 'guestName', 'source', 'tip', 'played', 'createdAt', 'kind'])
                       && request.resource.data.title is string
                       && request.resource.data.title.size() > 0
                       && request.resource.data.title.size() <= 200
@@ -39,6 +39,8 @@ service cloud.firestore {
                       && (!('source' in request.resource.data) || (request.resource.data.source is string && request.resource.data.source.size() <= 20))
                       && (!('tip' in request.resource.data) || (request.resource.data.tip is number && request.resource.data.tip >= 0 && request.resource.data.tip <= 500))
                       && request.resource.data.played == false
+                      // "karaoke" = richiesta dal QR dello schermo karaoke, separata dalla coda del DJ
+                      && (!('kind' in request.resource.data) || request.resource.data.kind in ['dj', 'karaoke'])
                       && (!('createdAt' in request.resource.data) || (request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40))
                       && eventOpen(eventId);
         // Come le regole pubblicate: solo il DJ proprietario dell'evento modifica o elimina le richieste

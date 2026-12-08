@@ -1851,7 +1851,8 @@ function listenRequests(){
     .collection('requests')
     .orderBy('createdAt','desc')
     .onSnapshot(snap=>{
-      const all = snap.docs.map(d=>({id:d.id,...d.data()}));
+      // Le richieste karaoke (kind:'karaoke') vanno solo nella regia karaoke, non nella coda del DJ
+      const all = snap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.kind!=='karaoke');
       const done = all.filter(r=>r.played).length;
       const queue = all.filter(r=>!r.played).length;
       setText('kpi-total', all.length);

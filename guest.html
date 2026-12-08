@@ -574,6 +574,7 @@ async function sendRequest(){
       source:currentSrc,
       tip,
       played:false,
+      ...(KARAOKE?{kind:'karaoke'}:{}),
       createdAt:new Date().toISOString()
     });
     $('loading').style.display='none';
