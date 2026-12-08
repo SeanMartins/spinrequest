@@ -26,7 +26,7 @@ Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/k
    come Poster Session, niente .bat. L'installer usa karaoke-app/build/installer.nsh (nsis.include): preinstalla uBlock Origin Lite
    ufficiale in Chrome (ddkjiahejlhfcafbddmgiahcphecmpfh) ed Edge (cimighlppcgcoapaliogpjjdehbnofhn) via registro HKCU;
    il browser chiede "Attiva" al primo avvio. Da provare su Windows quando c'è l'installer.
-3. Pubblicare regole (firebase deploy --only firestore:rules) e unire i rami in main.
+3. Regole Firestore PUBBLICATE l'8/12 (versione del ramo feature/karaoke). Resta: unire i rami in main, YT_API_KEY anche Production.
 
 ## Problemi aperti
 - Nel browser lo schermo chiede un clic per l'audio (blocco autoplay). Pubblicità: nel browser uBlock Origin Lite (Raymond Hill) sul PC
