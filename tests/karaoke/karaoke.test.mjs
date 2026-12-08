@@ -80,10 +80,11 @@ const FAKE_FIREBASE = `
   }; }
   window.firebase = {
     initializeApp(){},
-    auth(){ return { currentUser: anon ? null : user,
-      onAuthStateChanged(cb){ setTimeout(() => cb(user), 0); },
+    auth: Object.assign(function(){ return window.__auth || (window.__auth = { currentUser: anon ? null : user,
+      onAuthStateChanged(cb){ const self = this; setTimeout(() => cb(self.currentUser), 0); return () => {}; },
+      setPersistence: async () => {},
       signInWithEmailAndPassword: async () => {},
-      async signInAnonymously(){ this.currentUser = user; window.__anonSignIn = true; return { user }; } }; },
+      async signInAnonymously(){ this.currentUser = user; window.__anonSignIn = true; return { user }; } }); }, { Auth: { Persistence: { SESSION: 'session' } } }),
     firestore: Object.assign(function(){ return { collection(name){ return query(name, []); } }; }, {
       Timestamp: { fromDate: (d) => ({ toDate: () => d }) }, FieldValue: { increment: (n) => n } }),
   };

@@ -364,16 +364,25 @@ function linkError(title, text) {
   if (now) { sendScreen({ t: 'stop' }); }
   send({ t: 'off' });
 }
+// Aspetta che Firebase ripristini un eventuale accesso già fatto su questo browser
+function authReady() { return new Promise((res) => { const un = AUTH.onAuthStateChanged((u) => { un(); res(u); }); }); }
 async function bootLink() {
   try {
-    if (!AUTH.currentUser) await AUTH.signInAnonymously();
+    const existing = await authReady();
+    // Se su questo browser il DJ ha già fatto l'accesso lo usiamo: niente accesso anonimo che lo sostituirebbe.
+    // Altrimenti accesso anonimo solo per questa scheda (non resta salvato sul PC).
+    const isDj = !!(existing && !existing.isAnonymous);
+    if (!existing) {
+      try { await AUTH.setPersistence(firebase.auth.Auth.Persistence.SESSION); } catch (_) {}
+      await AUTH.signInAnonymously();
+    }
     const snap = await DB.collection('karaokeSessions').doc(LINK_TOKEN).get();
     if (!snap.exists) return linkError('Link non valido', 'Questo link karaoke non esiste o è stato revocato dal DJ. Chiedine uno nuovo.');
     linkSession = snap.data();
     const exp = linkSession.expiresAt && linkSession.expiresAt.toDate ? linkSession.expiresAt.toDate() : new Date(0);
     if (Date.now() >= exp.getTime()) return linkError('Link scaduto', 'Questo link karaoke è scaduto. Chiedi al DJ di crearne uno nuovo.');
     // Il PC si registra sul link: serve alle regole per permettergli di segnare le richieste.
-    await DB.collection('karaokeDevices').doc(AUTH.currentUser.uid).set({
+    if (!isDj) await DB.collection('karaokeDevices').doc(AUTH.currentUser.uid).set({
       token: LINK_TOKEN, eventId: linkSession.eventId, expiresAt: linkSession.expiresAt, createdAt: new Date().toISOString(),
     });
     const ev = await DB.collection('events').doc(linkSession.eventId).get();
