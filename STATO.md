@@ -17,8 +17,10 @@ Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/k
 
 ## Prossimo passo
 1. Sean: chiave YouTube Data API v3 → Vercel YT_API_KEY; prova dal vivo su anteprima Vercel del ramo feature/karaoke.
-2. Eseguibile Windows (Electron): avvio diretto sul 2° monitor, autoplay senza clic, blocco pubblicità, licenza a scadenza
-   come Poster Session, niente .bat.
+2. Eseguibile Windows (Electron): avvio diretto sul 2° monitor, autoplay senza clic, blocco pubblicità integrato, licenza a scadenza
+   come Poster Session, niente .bat. L'installer usa karaoke-app/build/installer.nsh (nsis.include): preinstalla uBlock Origin Lite
+   ufficiale in Chrome (ddkjiahejlhfcafbddmgiahcphecmpfh) ed Edge (cimighlppcgcoapaliogpjjdehbnofhn) via registro HKCU;
+   il browser chiede "Attiva" al primo avvio. Da provare su Windows quando c'è l'installer.
 3. Pubblicare regole (firebase deploy --only firestore:rules) e unire i rami in main.
 
 ## Problemi aperti
