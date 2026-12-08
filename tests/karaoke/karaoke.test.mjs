@@ -175,6 +175,14 @@ await regia.waitForFunction(() => document.getElementById('t-dur').textContent =
 ok('regia: avanzamento dal player', (await regia.textContent('#t-cur')) === '0:42');
 ok('regia: riga in onda evidenziata', (await regia.$eval('.req.now .who', (e) => e.textContent)) === 'Giulia');
 if (process.env.SHOT) { await regia.setViewportSize({ width: 1440, height: 860 }); await screen.setViewportSize({ width: 1280, height: 720 }); await regia.screenshot({ path: process.env.SHOT + '/regia.png' }); await screen.evaluate(() => document.body.classList.replace('playing', 'idle')); await screen.waitForTimeout(600); await screen.screenshot({ path: process.env.SHOT + '/schermo-attesa.png' }); await screen.evaluate(() => document.body.classList.replace('idle', 'playing')); await screen.waitForTimeout(600); await screen.screenshot({ path: process.env.SHOT + '/schermo-video.png' }); }
+if (process.env.SHOT) { for (const [n, w, h] of [['verticale', 1080 / 2, 1920 / 2], ['telefono', 390, 844], ['ultrawide', 1720, 720]]) { await screen.setViewportSize({ width: Math.round(w), height: Math.round(h) }); await screen.evaluate(() => document.body.classList.replace('playing', 'idle')); await screen.waitForTimeout(400); await screen.screenshot({ path: process.env.SHOT + '/schermo-' + n + '.png' }); await screen.evaluate(() => document.body.classList.replace('idle', 'playing')); } await screen.setViewportSize({ width: 1280, height: 720 }); }
+for (const [w, h] of [[390, 844], [1080, 1920], [1720, 720], [1280, 720]]) {
+  await screen.setViewportSize({ width: w, height: h });
+  const fit = await screen.evaluate(() => ({ sw: document.documentElement.scrollWidth, sh: document.documentElement.scrollHeight, w: innerWidth, h: innerHeight,
+    qr: (() => { const r = document.querySelector('.idle-qr .qr').getBoundingClientRect(); return r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })() }));
+  ok('schermo ' + w + 'x' + h + ': tutto dentro lo schermo, QR visibile', fit.sw <= fit.w + 1 && fit.qr, JSON.stringify(fit));
+}
+await screen.setViewportSize({ width: 1280, height: 720 });
 ok('schermo: prossimo diventa Gruppo Ufficio', (await screen.textContent('#next-who')) === 'Gruppo Ufficio');
 
 // Lingua e posizione QR

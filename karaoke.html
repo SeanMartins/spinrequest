@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#08080f">
 <title>Karaoke · Regia · SpinRequest</title>
@@ -115,6 +115,9 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
 #offscreen p{color:var(--tx2)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);padding:10px 16px;border-radius:99px;background:var(--bg3);border:1px solid var(--b2);opacity:0;transition:all .25s;pointer-events:none;z-index:60}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+/* Sui telefoni i campi a 16px: iPhone non ingrandisce la pagina quando li tocchi */
+@media (pointer:coarse){input,select,textarea,.input,.sel{font-size:16px!important}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* ── Telefono e tablet ── */
 @media (max-width:820px){
   html,body{height:auto}

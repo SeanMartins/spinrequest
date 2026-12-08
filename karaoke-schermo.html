@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Karaoke · Schermo</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -107,6 +107,35 @@ body.t-spooky .bulb:nth-child(7n){animation:dead 6s infinite}
 @keyframes flames{0%{transform:scaleY(1) translateX(0);opacity:.85}50%{transform:scaleY(1.12) translateX(-.5%);opacity:1}100%{transform:scaleY(.94) translateX(.5%);opacity:.9}}
 body.t-lights #lights,body.t-fx #fx,body.t-fog #fog,body.t-flames #flames{display:block}
 body.playing #lights,body.paused #lights,body.playing #fx,body.paused #fx,body.playing #fog,body.paused #fog,body.playing #flames,body.paused #flames{display:none!important}
+
+/* ── Adattamento a ogni schermo ── */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* schermi molto larghi (ultrawide): le misure seguono l'altezza per non diventare enormi */
+@media (min-aspect-ratio:21/9){
+  .big{font-size:18vh}.event{font-size:9vh}.kicker{font-size:3vh}
+  #next .who{font-size:5.5vh}#next .song{font-size:5vh}#next .lbl{font-size:2.4vh}
+  .idle-qr .qr img,.idle-qr .qr canvas{width:42vh!important;height:42vh!important}.idle-qr .cap{font-size:3.4vh;max-width:50vh}
+}
+/* schermo verticale (totem, monitor ruotato, telefono, tablet): tutto in colonna */
+@media (max-aspect-ratio:1/1){
+  #idle{flex-direction:column;justify-content:center;text-align:center;gap:4vh;padding:6vh 6vw}
+  .idle-text{flex:none;width:100%}
+  .kicker{font-size:3vw}
+  .big,body.themed .big{font-size:17vw}
+  .event,body.themed .event{font-size:9vw}
+  #next{text-align:left;margin-top:4vh;border-radius:2vw;border-left-width:1.2vw}
+  #next .lbl{font-size:2.8vw}#next .who{font-size:6.5vw}#next .song{font-size:5.6vw}
+  .idle-qr .qr{padding:3vw;border-radius:3vw}
+  .idle-qr .qr img,.idle-qr .qr canvas{width:46vw!important;height:46vw!important}
+  .idle-qr .cap{font-size:4.4vw;max-width:80vw;min-height:0}
+  #qr-box{padding:2vw;gap:2.5vw;border-radius:2.5vw}
+  #qr-box .qr img,#qr-box .qr canvas{width:20vw!important;height:20vw!important}
+  #qr-box .cap{font-size:3.2vw;max-width:36vw}#qr-box .code{font-size:2.4vw}#qr-box .copy2{font-size:2vw}
+  #singer{font-size:5vw;padding:1vh 4vw}
+  .copy{font-size:2.4vw}
+  .overlay h1{font-size:7vw}.overlay p{font-size:4vw;max-width:86vw}.overlay .btn{font-size:4vw}
+  #lights{height:5vh}
+}
 </style>
 </head>
 <body>
