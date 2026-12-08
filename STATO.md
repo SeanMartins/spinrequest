@@ -22,6 +22,7 @@ Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/k
 3. Pubblicare regole (firebase deploy --only firestore:rules) e unire i rami in main.
 
 ## Problemi aperti
-- Nel browser lo schermo chiede un clic per l'audio (blocco autoplay) e la pubblicità YouTube non si può bloccare: risolti solo nell'app Electron.
+- Nel browser lo schermo chiede un clic per l'audio (blocco autoplay). Pubblicità: nel browser uBlock Origin Lite (Raymond Hill) sul PC
+  della regia; nell'app Electron blocco integrato con le stesse liste di filtri (le estensioni MV3 in Electron non sono affidabili).
 - Quota YouTube: 100 ricerche al giorno (la regia ne prepara in anticipo solo 2).
 - Email profilo con refuso (gmail.come): da correggere nelle impostazioni.
