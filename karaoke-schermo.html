@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Karaoke · Schermo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--grad:linear-gradient(135deg,#4f8ef7 0%,#a855f7 50%,#ec4899 100%);--tx:#fff;--tx2:rgba(255,255,255,.62)}
+html,body{width:100%;height:100%;background:#000;color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,sans-serif;overflow:hidden;cursor:none}
+body.mouse{cursor:default}
+
+/* Video a tutto schermo: il testo karaoke è nel video stesso */
+#player-wrap{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .5s}
+body.playing #player-wrap,body.paused #player-wrap{opacity:1}
+#player-wrap iframe{width:100%;height:100%;border:0;display:block;pointer-events:none}
+
+/* Schermata di attesa tra un brano e l'altro */
+#idle{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;gap:7vw;padding:6vh 7vw;
+  background:radial-gradient(1200px 800px at 15% 10%,rgba(168,85,247,.28),transparent 60%),radial-gradient(1000px 700px at 90% 90%,rgba(79,142,247,.22),transparent 60%),#05050d;
+  transition:opacity .5s}
+body.playing #idle,body.paused #idle{opacity:0;pointer-events:none}
+.idle-text{flex:1;min-width:0}
+.kicker{font-size:1.6vw;letter-spacing:.5em;text-transform:uppercase;color:var(--tx2)}
+.big{font-size:8.5vw;font-weight:900;line-height:.95;letter-spacing:-.03em;margin-top:1.4vh;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.event{font-size:2vw;color:var(--tx2);margin-top:1.6vh}
+#next{margin-top:6vh;padding:2.4vh 2vw;border-left:.4vw solid #ec4899;background:rgba(255,255,255,.04);border-radius:0 1.2vw 1.2vw 0;display:none}
+#next.on{display:block}
+#next .lbl{font-size:1.3vw;letter-spacing:.3em;text-transform:uppercase;color:#ec4899}
+#next .who{font-size:3.6vw;font-weight:800;margin-top:.8vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#next .song{font-size:2vw;color:var(--tx2);margin-top:.4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.idle-qr{display:flex;flex-direction:column;align-items:center;gap:2.4vh}
+.idle-qr .qr{background:#fff;padding:1.4vw;border-radius:1.6vw;line-height:0;box-shadow:0 0 6vw rgba(168,85,247,.35)}
+.idle-qr .qr img,.idle-qr .qr canvas{width:22vw!important;height:22vw!important}
+.idle-qr .cap{font-size:1.9vw;font-weight:700;text-align:center;max-width:26vw;min-height:2.6em}
+
+/* Riquadro QR sopra il video */
+#qr-box{position:fixed;z-index:5;display:none;align-items:center;gap:1vw;padding:.9vw 1.1vw .9vw .9vw;border-radius:1.2vw;
+  background:rgba(8,8,20,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);transition:opacity .4s}
+body.playing #qr-box,body.paused #qr-box{display:flex}
+body.qr-hidden #qr-box{display:none!important}
+#qr-box.br{right:2vw;bottom:3vh}#qr-box.bl{left:2vw;bottom:3vh}#qr-box.tr{right:2vw;top:3vh}#qr-box.tl{left:2vw;top:3vh}
+#qr-box .qr{background:#fff;padding:.45vw;border-radius:.6vw;line-height:0}
+#qr-box .qr img,#qr-box .qr canvas{width:7.5vw!important;height:7.5vw!important}
+#qr-box .cap{font-size:1.15vw;font-weight:700;max-width:12vw;line-height:1.25}
+#qr-box .code{font-size:.9vw;color:var(--tx2);margin-top:.5vh;letter-spacing:.15em}
+
+/* Cantante sul video (primi secondi) */
+#singer{position:fixed;z-index:6;left:50%;top:5vh;transform:translate(-50%,-2vh);padding:1.2vh 2.4vw;border-radius:99px;background:rgba(8,8,20,.8);
+  border:1px solid rgba(255,255,255,.14);font-size:2.2vw;font-weight:800;opacity:0;transition:all .6s;white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
+#singer.on{opacity:1;transform:translate(-50%,0)}
+body.idle #singer{opacity:0}
+#singer span{color:#ec4899}
+
+/* Avviso clic per l'audio, schermo intero, spento */
+.overlay{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;gap:2vh;text-align:center;background:rgba(0,0,0,.86);cursor:pointer}
+.overlay.on{display:flex}
+.overlay h1{font-size:3.4vw}
+.overlay p{font-size:1.5vw;color:var(--tx2);max-width:60vw}
+.overlay .btn{margin-top:2vh;padding:1.4vh 2.4vw;border-radius:99px;border:0;background:var(--grad);color:#fff;font:700 1.4vw inherit;font-family:inherit;cursor:pointer}
+#off h1{background:none;color:var(--tx2)}
+#fs-btn{position:fixed;z-index:30;right:1.2vw;top:1.2vw;padding:.8vh 1vw;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.6);color:#fff;font:600 13px inherit;font-family:inherit;cursor:pointer;display:none}
+body.mouse #fs-btn{display:block}
+</style>
+</head>
+<body>
+<div id="player-wrap"><div id="player"></div></div>
+
+<div id="idle">
+  <div class="idle-text">
+    <div class="kicker">SpinRequest</div>
+    <div class="big">KARAOKE</div>
+    <div class="event" id="ev-name"></div>
+    <div id="next"><div class="lbl" id="next-lbl">Prossimo sul palco</div><div class="who" id="next-who"></div><div class="song" id="next-song"></div></div>
+  </div>
+  <div class="idle-qr"><div class="qr" id="qr-idle"></div><div class="cap" id="cap-idle"></div></div>
+</div>
+
+<div id="qr-box" class="br"><div class="qr" id="qr-small"></div><div><div class="cap" id="cap-small"></div><div class="code" id="code-small"></div></div></div>
+<div id="singer"></div>
+
+<div class="overlay" id="needclick"><h1>🔊 Clicca qui</h1><p>Il browser blocca l'audio finché qualcuno non clicca su questa finestra. Serve una volta sola a serata.</p><button class="btn" type="button">Attiva l'audio</button></div>
+<div class="overlay" id="off"><h1>Karaoke spento</h1><p>Puoi chiudere questa finestra.</p></div>
+<button id="fs-btn" type="button">⛶ Schermo intero</button>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const ch = new BroadcastChannel('sr-karaoke');
+const send = (m) => ch.postMessage(m);
+
+// Testi del riquadro QR nelle lingue degli ospiti. "auto" li fa ruotare.
+const CAP = {
+  it: 'Scansiona e scegli la tua canzone', en: 'Scan to request a song', fr: 'Scannez pour choisir une chanson',
+  de: 'Scannen und Song wünschen', es: 'Escanea y pide tu canción', pt: 'Lê o código e pede a tua música',
+};
+const NEXT = { it: 'Prossimo sul palco', en: 'Next on stage', fr: 'Prochain sur scène', de: 'Als Nächstes', es: 'Próximo en el escenario', pt: 'A seguir no palco' };
+const ROTATE = ['it', 'en', 'fr', 'de', 'es'];
+
+const cfg = { lang: 'auto', qrPos: 'br', qrShow: true, guestUrl: '', code: '', eventName: '' };
+let rotIdx = 0, player = null, playerReady = false, pending = null, current = null, singerTimer = null, lastQr = '';
+
+// ── QR ──
+function drawQr() {
+  if (!cfg.guestUrl || typeof QRCode === 'undefined') return;
+  const url = cfg.guestUrl + (cfg.lang !== 'auto' ? '&lang=' + cfg.lang : '');
+  if (url === lastQr) return;
+  lastQr = url;
+  ['qr-idle', 'qr-small'].forEach((id) => {
+    $(id).innerHTML = '';
+    new QRCode($(id), { text: url, width: 512, height: 512, colorDark: '#000', colorLight: '#fff', correctLevel: QRCode.CorrectLevel.M });
+  });
+}
+function langNow() { return cfg.lang === 'auto' ? ROTATE[rotIdx % ROTATE.length] : cfg.lang; }
+function drawCaptions() {
+  const l = langNow();
+  $('cap-idle').textContent = CAP[l] || CAP.en;
+  $('cap-small').textContent = CAP[l] || CAP.en;
+  $('next-lbl').textContent = NEXT[l] || NEXT.en;
+  $('code-small').textContent = cfg.code ? 'CODE ' + cfg.code : '';
+}
+setInterval(() => { if (cfg.lang === 'auto') { rotIdx++; drawCaptions(); } }, 5000);
+
+function applyConfig(c) {
+  Object.assign(cfg, c);
+  $('ev-name').textContent = cfg.eventName || '';
+  $('qr-box').className = cfg.qrPos || 'br';
+  document.body.classList.toggle('qr-hidden', !cfg.qrShow);
+  drawQr(); drawCaptions();
+}
+
+function showNext(n) {
+  const on = !!(n && n.title);
+  $('next').classList.toggle('on', on);
+  if (!on) return;
+  $('next-who').textContent = n.singer || '🎤';
+  $('next-song').textContent = [n.title, n.artist].filter(Boolean).join(' — ');
+}
+
+// ── Player YouTube ──
+function setMode(m) {
+  document.body.classList.remove('playing', 'paused', 'idle');
+  document.body.classList.add(m);
+}
+function report(st, extra) {
+  const t = player && playerReady && player.getCurrentTime ? player.getCurrentTime() : 0;
+  const d = player && playerReady && player.getDuration ? player.getDuration() : 0;
+  send({ t: 'state', st, id: current && current.id, rid: current && current.rid, time: t, dur: d, ...extra });
+}
+window.onYouTubeIframeAPIReady = function () {
+  player = new YT.Player('player', {
+    width: '100%', height: '100%',
+    playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, iv_load_policy: 3, modestbranding: 1, playsinline: 1, cc_load_policy: 0 },
+    events: {
+      onReady: () => { playerReady = true; if (pending) { const p = pending; pending = null; load(p); } },
+      onStateChange: (e) => {
+        if (e.data === YT.PlayerState.PLAYING) { $('needclick').classList.remove('on'); setMode('playing'); report('playing'); }
+        else if (e.data === YT.PlayerState.PAUSED) { setMode('paused'); report('paused'); }
+        else if (e.data === YT.PlayerState.ENDED) { setMode('idle'); report('ended'); current = null; }
+      },
+      // 2 id non valido, 5 errore HTML5, 100 rimosso, 101/150 incorporamento vietato dal proprietario
+      onError: (e) => { setMode('idle'); report('error', { code: e.data }); current = null; },
+    },
+  });
+};
+(function loadApi() { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
+
+function load(m) {
+  if (!playerReady) { pending = m; return; }
+  current = { id: m.id, rid: m.rid };
+  player.loadVideoById({ videoId: m.id, startSeconds: m.start || 0 });
+  player.setVolume(typeof m.vol === 'number' ? m.vol : 100);
+  player.unMute();
+  // Se dopo 2,5 s non parte, quasi sempre è il blocco dell'autoplay: chiediamo il clic.
+  setTimeout(() => {
+    if (current && current.id === m.id && player.getPlayerState && player.getPlayerState() !== YT.PlayerState.PLAYING) {
+      $('needclick').classList.add('on'); report('needclick');
+    }
+  }, 2500);
+  clearTimeout(singerTimer);
+  if (m.singer) {
+    $('singer').innerHTML = '';
+    const s = document.createElement('span'); s.textContent = '🎤 ';
+    $('singer').append(s, document.createTextNode(m.singer));
+    setTimeout(() => $('singer').classList.add('on'), 600);
+    singerTimer = setTimeout(() => $('singer').classList.remove('on'), 7000);
+  }
+}
+
+$('needclick').addEventListener('click', () => {
+  $('needclick').classList.remove('on');
+  if (player && playerReady) { player.unMute(); player.playVideo(); }
+});
+
+// ── Comandi dalla regia ──
+ch.onmessage = (e) => {
+  const m = e.data || {};
+  switch (m.t) {
+    case 'ping': send({ t: 'pong' }); break;
+    case 'config': applyConfig(m.cfg || {}); break;
+    case 'next': showNext(m.next); break;
+    case 'load': $('off').classList.remove('on'); load(m); break;
+    case 'play': if (playerReady) player.playVideo(); break;
+    case 'pause': if (playerReady) player.pauseVideo(); break;
+    case 'stop': if (playerReady) player.stopVideo(); current = null; setMode('idle'); report('idle'); break;
+    case 'seek': if (playerReady) player.seekTo(Math.max(0, player.getCurrentTime() + (m.by || 0)), true); break;
+    case 'vol': if (playerReady) player.setVolume(Math.max(0, Math.min(100, m.v))); break;
+    case 'off': if (playerReady) player.stopVideo(); current = null; setMode('idle'); $('off').classList.add('on'); try { window.close(); } catch (_) {} break;
+  }
+};
+setInterval(() => { if (current && playerReady) report(player.getPlayerState() === 1 ? 'playing' : 'paused'); }, 1000);
+
+// ── Schermo intero e cursore ──
+let mouseT = null;
+document.addEventListener('mousemove', () => {
+  document.body.classList.add('mouse');
+  clearTimeout(mouseT); mouseT = setTimeout(() => document.body.classList.remove('mouse'), 2500);
+});
+function fullscreen() { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); }
+$('fs-btn').addEventListener('click', fullscreen);
+document.addEventListener('dblclick', fullscreen);
+
+setMode('idle');
+drawCaptions();
+send({ t: 'hello' });
+window.addEventListener('beforeunload', () => send({ t: 'bye' }));
+</script>
+</body>
+</html>

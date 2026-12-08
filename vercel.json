@@ -2,6 +2,9 @@
   "functions": {
     "api/search.js": {
       "maxDuration": 10
+    },
+    "api/karaoke.js": {
+      "maxDuration": 10
     }
   }
 }

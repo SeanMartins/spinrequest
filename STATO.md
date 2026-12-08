@@ -1,0 +1,27 @@
+# STATO — SpinRequest
+
+Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/karaoke
+
+## Decisioni
+- Si lavora sempre su GitHub main (= produzione). Il vecchio lavoro locale del 4/11 è nel ramo restyling-locale-novembre.
+- Esistono due restyling non pubblicati (restyling-2026 e restyling-locale-novembre): scegliere quale tenere prima di riportarlo.
+- Karaoke v1 = pagine web (karaoke.html regia + karaoke-schermo.html sul 2° monitor), canale BroadcastChannel "sr-karaoke".
+  Versione karaoke cercata con YouTube Data API (api/karaoke.js, variabile Vercel YT_API_KEY), salvata sulla richiesta (ytId, ytTitle).
+- Ospiti dal QR dello schermo: guest.html?e=CODICE&k=1(&lang=xx): testi "nome o gruppo".
+
+## Ultimo lavoro (8/12)
+- Regole Firestore più strette + .vercelignore (ramo fix/regole-sicurezza, NON ancora pubblicate).
+- Karaoke: coda in ordine di arrivo con pallino rosso/verde, clic = parte la versione karaoke sullo schermo,
+  salto automatico dei video non incorporabili, versioni alternative, link a mano, QR con lingua e posizione, on/off.
+- Prove: tests/karaoke/karaoke.test.mjs 33/33 (Firebase/YouTube finti).
+
+## Prossimo passo
+1. Sean: chiave YouTube Data API v3 → Vercel YT_API_KEY; prova dal vivo su anteprima Vercel del ramo feature/karaoke.
+2. Eseguibile Windows (Electron): avvio diretto sul 2° monitor, autoplay senza clic, blocco pubblicità, licenza a scadenza
+   come Poster Session, niente .bat.
+3. Pubblicare regole (firebase deploy --only firestore:rules) e unire i rami in main.
+
+## Problemi aperti
+- Nel browser lo schermo chiede un clic per l'audio (blocco autoplay) e la pubblicità YouTube non si può bloccare: risolti solo nell'app Electron.
+- Quota YouTube: 100 ricerche al giorno (la regia ne prepara in anticipo solo 2).
+- Email profilo con refuso (gmail.come): da correggere nelle impostazioni.

@@ -310,8 +310,18 @@ const GUEST_T={
 // Testi degli ospiti e dei risultati di ricerca: sempre escapati; link e immagini solo https
 function esc(s){return String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function safeUrl(u){u=String(u||'').trim();return /^https:\/\//i.test(u)?u:'';}
+// Testi della modalità karaoke (guest.html?e=CODICE&k=1)
+let KARAOKE=false;
+const GUEST_K={
+  en:{requestTitle:"🎤 Pick your karaoke song",nameLbl:"Your name or group",sendBtn:"🎤 Send",successSub:"You're in the queue: watch the screen"},
+  it:{requestTitle:"🎤 Scegli la tua canzone karaoke",nameLbl:"Il tuo nome o gruppo",sendBtn:"🎤 Invia",successSub:"Sei in coda: guarda lo schermo"},
+  fr:{requestTitle:"🎤 Choisis ta chanson karaoké",nameLbl:"Ton nom ou groupe",sendBtn:"🎤 Envoyer",successSub:"Tu es dans la file : regarde l'écran"},
+  de:{requestTitle:"🎤 Wähle deinen Karaoke-Song",nameLbl:"Dein Name oder Gruppe",sendBtn:"🎤 Senden",successSub:"Du bist in der Warteschlange: schau auf den Bildschirm"},
+  es:{requestTitle:"🎤 Elige tu canción de karaoke",nameLbl:"Tu nombre o grupo",sendBtn:"🎤 Enviar",successSub:"Estás en la cola: mira la pantalla"},
+  pt:{requestTitle:"🎤 Escolhe a tua música de karaoke",nameLbl:"O teu nome ou grupo",sendBtn:"🎤 Enviar",successSub:"Estás na fila: olha para o ecrã"},
+};
 function applyGuestLang(l){
-  const t=GUEST_T[l]||GUEST_T.en;
+  const t=Object.assign({},GUEST_T[l]||GUEST_T.en,KARAOKE?(GUEST_K[l]||GUEST_K.en):{});
   const s=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
   s('g-request-title',t.requestTitle);
   s('g-song-lbl',t.songLbl);
@@ -649,11 +659,15 @@ function buildShareBtns(djData){
 function buildSocialBtns(djData){buildDjCard(djData);}
 
 async function boot(){
-  const lang=localStorage.getItem('sr_lang')||navigator.language.split('-')[0]||'en';
+  const params=new URLSearchParams(location.search);
+  // QR dello schermo karaoke: &k=1 cambia i testi, &lang=xx sceglie la lingua (e la ricorda)
+  KARAOKE=params.get('k')==='1';
+  const urlLang=(params.get('lang')||'').slice(0,2).toLowerCase();
+  if(GUEST_T[urlLang]){try{localStorage.setItem('sr_lang',urlLang);}catch(_){}}
+  const lang=(GUEST_T[urlLang]?urlLang:'')||localStorage.getItem('sr_lang')||navigator.language.split('-')[0]||'en';
   currentLang=GUEST_T[lang]?lang:'en';
   applyGuestLang(currentLang);
 
-  const params=new URLSearchParams(location.search);
   const code=params.get('e');
   if(!code){$('loading').style.display='none';$('notfound').style.display='flex';return;}
 
