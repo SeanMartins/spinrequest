@@ -358,10 +358,10 @@ ch.onmessage = (e) => {
 };
 setInterval(() => { send({ t: 'ping' }); drawScreenStatus(); }, 2000);
 function drawScreenStatus() {
-  const ok = screenAlive();
-  $('scr-dot').className = 'dot' + (ok ? ' ok' : '');
-  $('scr-txt').textContent = ok ? 'Schermo collegato' : 'Schermo chiuso';
-  $('open-scr').textContent = ok ? '🖥 Porta in primo piano' : '🖥 Apri schermo';
+  const ok = screenAlive(), remote = !ok && remoteMode();
+  $('scr-dot').className = 'dot' + (ok || remote ? ' ok' : '');
+  $('scr-txt').textContent = ok ? 'Schermo collegato' : remote ? '📡 Telecomando: PC della sala' : 'Schermo chiuso';
+  $('open-scr').textContent = ok ? '🖥 Porta in primo piano' : remote ? '🖥 Apri schermo qui' : '🖥 Apri schermo';
 }
 
 function openScreen() {
@@ -643,6 +643,7 @@ function selectEvent(id) {
     drawQueue(); pushNext(); prefetch();
   }, (err) => { console.error(err); $('queue').innerHTML = '<div class="empty">Non riesco a leggere le richieste. Controlla la connessione.</div>'; });
   pushConfig();
+  listenCtrl();
 }
 
 // ── Coda ──
@@ -654,7 +655,7 @@ function drawQueue() {
   const list = hide ? requests.filter((r) => !r.played) : requests;
   if (!list.length) { q.append(el('div', 'empty', requests.length ? 'Tutte fatte 🎉' : 'Ancora nessuna richiesta. Il QR sullo schermo invita gli ospiti a sceglierla.')); return; }
   list.forEach((r) => {
-    const row = el('div', 'req' + (r.played ? ' done' : '') + (now && now.rid === r.id ? ' now' : ''));
+    const cn = currentNow(); const row = el('div', 'req' + (r.played ? ' done' : '') + (cn && cn.rid === r.id ? ' now' : ''));
     row.dataset.id = r.id;
     row.append(el('div', 'n', String(requests.indexOf(r) + 1)));
     const mark = el('button', 'mark', '✓'); mark.type = 'button';
@@ -668,7 +669,7 @@ function drawQueue() {
     if (r.createdAt) meta.append(el('span', null, new Date(r.createdAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })));
     if (r.ytId) meta.append(el('span', 'tag yt', 'karaoke pronto'));
     row.append(meta);
-    row.addEventListener('click', () => playRequest(r));
+    row.addEventListener('click', () => act({ t: 'play-rid', rid: r.id }));
     q.append(row);
   });
 }
@@ -744,7 +745,9 @@ function startCandidate(i) {
   drawNow(); drawAlts(); pushNext();
 }
 function onScreenState(m) {
+  const prevSt = lastState && lastState.st;
   lastState = m;
+  publishHub(prevSt !== m.st);
   if (!now || (m.id && m.id !== now.id)) return;
   if (m.dur) { $('now-bar').style.width = Math.min(100, (m.time / m.dur) * 100) + '%'; $('t-cur').textContent = fmt(m.time); $('t-dur').textContent = fmt(m.dur); }
   if (m.st === 'needclick') setStatus('Clicca una volta sulla finestra dello schermo per attivare l\'audio.');
@@ -768,47 +771,113 @@ function setSearchHint(r) {
   $('yt-search-hint').append(a);
 }
 function drawNow() {
-  $('now-who').textContent = now ? '🎤 ' + now.singer : '—';
-  $('now-song').textContent = now ? [now.title, now.artist].filter(Boolean).join(' — ') : 'Clicca una richiesta per farla partire';
-  $('now-src').textContent = now && now.channel ? now.channel : '';
-  $('now-thumb').style.backgroundImage = now && now.id ? `url("${thumbOf(now.id)}")` : '';
-  if (!now) { $('now-bar').style.width = '0'; $('t-cur').textContent = '0:00'; $('t-dur').textContent = '0:00'; }
+  const n = currentNow();
+  $('now-who').textContent = n ? '🎤 ' + n.singer : '—';
+  $('now-song').textContent = n ? [n.title, n.artist].filter(Boolean).join(' — ') : 'Clicca una richiesta per farla partire';
+  $('now-src').textContent = n && n.channel ? n.channel : '';
+  $('now-thumb').style.backgroundImage = n && n.id ? `url("${thumbOf(n.id)}")` : '';
+  if (!n) { $('now-bar').style.width = '0'; $('t-cur').textContent = '0:00'; $('t-dur').textContent = '0:00'; }
 }
 function drawAlts() {
   const box = $('alts'); box.innerHTML = '';
-  if (!now || !now.cands.length) { box.append(el('div', 'hint', 'Nessuna versione trovata.')); return; }
-  now.cands.forEach((c, i) => {
-    const row = el('div', 'alt' + (i === now.ci ? ' sel' : ''));
+  const n = currentNow();
+  if (!n || !n.cands || !n.cands.length) { box.append(el('div', 'hint', n ? 'Nessuna versione trovata.' : 'Le versioni compaiono quando fai partire una richiesta.')); return; }
+  n.cands.forEach((c, i) => {
+    const row = el('div', 'alt' + (i === n.ci ? ' sel' : ''));
     const th = el('div', 'thumb'); th.style.backgroundImage = `url("${thumbOf(c.id)}")`;
     const mid = el('div'); mid.style.minWidth = '0'; mid.append(el('div', 't', c.title), el('div', 'c', c.channel || ''));
-    row.append(th, mid, el('span', 'c', i === now.ci ? 'in onda' : 'usa'));
-    row.addEventListener('click', () => {
-      startCandidate(i);
-      const r = requests.find((x) => x.id === now.rid); if (r) saveMatch(r, c);
-    });
+    row.append(th, mid, el('span', 'c', i === n.ci ? 'in onda' : 'usa'));
+    row.addEventListener('click', () => act({ t: 'cand', i }));
     box.append(row);
   });
+}
+
+// ── Telecomando: il telefono comanda il PC della sala attraverso Firebase ──
+// Il PC con lo schermo aperto fa da "centrale": pubblica cosa sta suonando (hub) ed esegue i comandi (cmd).
+// Un dispositivo senza schermo collegato, se la centrale è attiva, manda i comandi invece di eseguirli.
+let ctrlUn = null, lastSeq = null, hubState = null, lastHubPub = 0, hubBeat = null;
+const ctrlRef = () => DB.collection('karaokeControl').doc(event.id);
+function remoteMode() { return !screenAlive() && !!hubState && Date.now() - hubState.rx < 10000; }
+function currentNow() { return now || (remoteMode() && hubState && hubState.now) || null; }
+function act(cmd) { if (remoteMode()) return sendRemote(cmd); exec(cmd); }
+function exec(cmd) {
+  switch (cmd.t) {
+    case 'play-rid': { const r = requests.find((x) => x.id === cmd.rid); if (r) playRequest(r); break; }
+    case 'toggle': if (!now) playNext(); else sendScreen({ t: lastState && lastState.st === 'playing' ? 'pause' : 'play' }); break;
+    case 'stop': sendScreen({ t: 'stop' }); finishNow(); break;
+    case 'seek': sendScreen({ t: 'seek', by: cmd.by }); break;
+    case 'vol': $('vol').value = cmd.v; $('vol-v').textContent = cmd.v; sendScreen({ t: 'vol', v: +cmd.v }); break;
+    case 'done': markDone(); break;
+    case 'next': { const skip = now && now.rid; if (now) markDone(); playNext(skip); break; }
+    case 'cand': if (now && now.cands[cmd.i]) { startCandidate(cmd.i); const r = requests.find((x) => x.id === now.rid); if (r) saveMatch(r, now.cands[cmd.i]); } break;
+    case 'manual': manualLink(cmd.id); break;
+  }
+  setTimeout(() => publishHub(true), 300);
+}
+async function sendRemote(cmd) {
+  if (!event) return;
+  try { await ctrlRef().set({ cmd: { ...cmd, seq: Date.now() } }, { merge: true }); setStatus('📡 Comando inviato al PC della sala'); setTimeout(() => setStatus(''), 1500); }
+  catch (e) { console.error(e); toast('Comando non inviato: controlla la connessione'); }
+}
+function publishHub(force) {
+  if (!event || !screenAlive()) return;
+  if (!force && Date.now() - lastHubPub < 3000) return;
+  lastHubPub = Date.now();
+  const st = lastState || {};
+  const hub = { at: Date.now(), st: now ? (st.st || '') : 'idle', time: now ? Math.round(st.time || 0) : 0, dur: now ? Math.round(st.dur || 0) : 0, vol: +$('vol').value,
+    now: now ? { rid: now.rid, id: now.id || '', title: now.title || '', artist: now.artist || '', singer: now.singer || '', channel: now.channel || '', ci: now.ci || 0,
+      cands: (now.cands || []).slice(0, 6).map((c) => ({ id: c.id, title: String(c.title || '').slice(0, 120), channel: String(c.channel || '').slice(0, 60) })) } : null };
+  ctrlRef().set({ hub }, { merge: true }).catch((e) => console.warn('hub', e));
+}
+function listenCtrl() {
+  if (ctrlUn) ctrlUn();
+  lastSeq = null; hubState = null;
+  if (!event) return;
+  ctrlUn = ctrlRef().onSnapshot((d) => {
+    const v = d.exists ? d.data() : {};
+    if (v.hub && (!hubState || v.hub.at !== hubState.at)) { hubState = { ...v.hub, rx: Date.now() }; if (!screenAlive()) drawRemote(); }
+    const c = v.cmd;
+    if (lastSeq === null) { lastSeq = c ? c.seq : 0; return; }   // i comandi vecchi non si rieseguono
+    if (c && c.seq > lastSeq) { lastSeq = c.seq; if (screenAlive()) exec(c); }
+  }, (e) => console.warn('telecomando', e));
+  clearInterval(hubBeat);
+  hubBeat = setInterval(() => { publishHub(false); if (!screenAlive()) drawRemote(); }, 3000);
+}
+function drawRemote() {
+  drawScreenStatus(); drawNow(); drawAlts(); drawQueue();
+  if (remoteMode() && hubState) {
+    const h = hubState;
+    if (h.dur) { $('now-bar').style.width = Math.min(100, (h.time / h.dur) * 100) + '%'; $('t-cur').textContent = fmt(h.time); $('t-dur').textContent = fmt(h.dur); }
+    if (h.vol != null && document.activeElement !== $('vol')) { $('vol').value = h.vol; $('vol-v').textContent = h.vol; }
+  }
 }
 
 // ── Comandi ──
 function playNext(skipRid) { const n = nextPending(skipRid); if (n) playRequest(n); else toast('Nessuna richiesta da fare'); }
 function markDone() { if (!now) return; const r = requests.find((x) => x.id === now.rid); sendScreen({ t: 'stop' }); if (r) setPlayed(r, true); finishNow(); }
-$('b-play').addEventListener('click', () => { if (!now) return playNext(); sendScreen({ t: lastState && lastState.st === 'playing' ? 'pause' : 'play' }); });
-$('b-stop').addEventListener('click', () => { sendScreen({ t: 'stop' }); finishNow(); });
-$('b-back').addEventListener('click', () => sendScreen({ t: 'seek', by: -10 }));
-$('b-fwd').addEventListener('click', () => sendScreen({ t: 'seek', by: 10 }));
-$('b-done').addEventListener('click', markDone);
-$('b-next').addEventListener('click', () => { const skip = now && now.rid; if (now) markDone(); playNext(skip); });
-$('vol').addEventListener('input', () => { $('vol-v').textContent = $('vol').value; sendScreen({ t: 'vol', v: +$('vol').value }); });
+$('b-play').addEventListener('click', () => act({ t: 'toggle' }));
+$('b-stop').addEventListener('click', () => act({ t: 'stop' }));
+$('b-back').addEventListener('click', () => act({ t: 'seek', by: -10 }));
+$('b-fwd').addEventListener('click', () => act({ t: 'seek', by: 10 }));
+$('b-done').addEventListener('click', () => act({ t: 'done' }));
+$('b-next').addEventListener('click', () => act({ t: 'next' }));
+$('vol').addEventListener('input', () => { $('vol-v').textContent = $('vol').value; });
+$('vol').addEventListener('change', () => act({ t: 'vol', v: +$('vol').value }));
+$('vol').addEventListener('input', () => { if (!remoteMode()) sendScreen({ t: 'vol', v: +$('vol').value }); });
 $('manual-go').addEventListener('click', () => {
   const id = ytIdFrom($('manual-url').value);
   if (!id) return toast('Link YouTube non valido');
-  if (!now) return toast('Prima clicca la richiesta da far partire');
+  if (!currentNow()) return toast('Prima clicca la richiesta da far partire');
+  $('manual-url').value = '';
+  act({ t: 'manual', id });
+});
+function manualLink(id) {
+  if (!now) return;
   const c = { id, title: 'Link incollato', channel: '' };
   now.cands = [c, ...now.cands.filter((x) => x.id !== id)];
-  startCandidate(0); $('manual-url').value = '';
+  startCandidate(0);
   const r = requests.find((x) => x.id === now.rid); if (r) saveMatch(r, c);
-});
+}
 $('manual-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('manual-go').click(); });
 $('open-scr').addEventListener('click', openScreen);
 $('ev-sel').addEventListener('change', (e) => { if (now) { sendScreen({ t: 'stop' }); finishNow(); } selectEvent(e.target.value); });

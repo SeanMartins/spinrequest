@@ -168,6 +168,14 @@ await t(K, 'DJ A revoca il link', 'ok', () => deleteDoc(doc(djA, 'karaokeSession
 await t(K, 'dopo la revoca il PC non segna più nulla', 'deny', () => updateDoc(doc(pc, 'events/evA_open/requests/kar1'), { played: false }));
 await t(K, 'DJ B revoca un link di DJ A', 'deny', () => deleteDoc(doc(djB, 'karaokeSessions/LINK_REVOCATO_xxxxxxxxxx')));
 
+// ── Telecomando karaoke ──
+const T2 = 'Telecomando karaoke';
+await t(T2, 'DJ A manda un comando alla propria serata', 'ok', () => setDoc(doc(djA, 'karaokeControl/evA_open'), { cmd: { t: 'next', seq: 1 } }, { merge: true }));
+await t(T2, 'DJ A legge lo stato della propria serata', 'ok', () => getDoc(doc(djA, 'karaokeControl/evA_open')));
+await t(T2, 'DJ B comanda una serata di DJ A', 'deny', () => setDoc(doc(djB, 'karaokeControl/evA_open'), { cmd: { t: 'stop', seq: 2 } }, { merge: true }));
+await t(T2, 'ospite senza accesso legge lo stato', 'deny', () => getDoc(doc(guest, 'karaokeControl/evA_open')));
+await t(T2, 'campo non previsto', 'deny', () => setDoc(doc(djA, 'karaokeControl/evA_open'), { altro: 1 }, { merge: true }));
+
 const fails = results.filter((r) => !r.pass);
 let group = '';
 for (const r of results) {

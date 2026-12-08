@@ -46,6 +46,14 @@ service cloud.firestore {
         && karaokeSessionOk(request.resource.data.token, request.resource.data.eventId, request.resource.data.expiresAt);
     }
 
+    // Telecomando del karaoke: il PC della sala pubblica lo stato (hub) e riceve i comandi (cmd)
+    // dal telefono del DJ. Solo il DJ della serata o il PC aperto con il link di quella serata. (2026-12-08)
+    match /karaokeControl/{eventId} {
+      allow read, write: if request.auth != null
+        && (get(/databases/$(database)/documents/events/$(eventId)).data.djUid == request.auth.uid || karaokeDevice(eventId))
+        && (request.method == 'get' || request.method == 'list' || request.resource.data.keys().hasOnly(['hub', 'cmd']));
+    }
+
     match /djs/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;

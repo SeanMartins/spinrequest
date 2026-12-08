@@ -20,7 +20,8 @@ Online: main = karaoke completo (8/12/2026) · regole Firestore pubblicate 8/12 
 - Prove: tests/karaoke/karaoke.test.mjs 64/64; tests/rules (da eseguire con l'emulatore: npm test).
 
 ## Prossimo passo
-1. Telefono come telecomando del PC karaoke (comandi via Firestore al posto del BroadcastChannel).
+1. FATTO (codice) 8/12: telecomando dal telefono via karaokeControl/{eventId} (hub = PC con schermo, cmd = comandi).
+   Serve pubblicare le regole Firestore aggiornate (karaokeControl). Poi provare dal vivo telefono + PC.
 2. App Windows (Electron): avvio sul 2° monitor, autoplay senza clic, blocco pubblicità integrato, licenza a scadenza,
    installer con karaoke-app/build/installer.nsh (uBlock Origin Lite in Chrome/Edge).
 3. Temi anche sulla pagina ospiti (opzionale).

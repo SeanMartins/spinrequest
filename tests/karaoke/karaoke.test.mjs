@@ -61,6 +61,7 @@ const FAKE_FIREBASE = `
   function snapDoc(path){ const id = path.split('/').pop(); const d = store[path]; return { id, exists: !!d, data: () => d ? wrap(d) : undefined }; }
   function children(coll){ return Object.keys(store).filter((k) => k.startsWith(coll + '/') && k.slice(coll.length + 1).indexOf('/') < 0); }
   function notify(){ listeners.forEach((l) => l.cb(l.make())); }
+  window.__notify = notify;
   function query(coll, filters){
     const run = () => { const docs = children(coll).filter((k) => filters.every(([f, op, v]) => op === '==' ? store[k][f] === v : true)).map(snapDoc); return { empty: !docs.length, docs }; };
     const q = { where(f, op, v){ return query(coll, filters.concat([[f, op, v]])); }, limit(){ return q; }, orderBy(){ return q; },
@@ -72,7 +73,7 @@ const FAKE_FIREBASE = `
   }
   function docRef(path){ return {
     get: async () => snapDoc(path),
-    set: async (data) => { put(path, plain(data)); setTimeout(notify, 0); },
+    set: async (data, opts) => { if (opts && opts.merge && store[path]) Object.assign(store[path], plain(data)); else put(path, plain(data)); setTimeout(notify, 0); },
     update: async (data) => { window.__updates.push({ rid: path.split('/').pop(), path, data }); Object.assign(store[path], plain(data)); setTimeout(notify, 0); },
     delete: async () => { delete store[path]; setTimeout(notify, 0); },
     onSnapshot(cb){ const l = { make: () => snapDoc(path), cb }; listeners.push(l); setTimeout(() => cb(snapDoc(path)), 0); return () => {}; },
@@ -235,6 +236,32 @@ await regia.fill('#manual-url', 'https://www.youtube.com/watch?v=MANUALLINK1&t=3
 await regia.click('#manual-go');
 await screen.waitForFunction(() => window.__yt.loaded.includes('MANUALLINK1'), null, { timeout: 3000 });
 ok('regia: link YouTube incollato a mano', true);
+
+// ── Telecomando via Firebase ──
+// 1) il PC con lo schermo (regia) pubblica lo stato ed esegue i comandi arrivati
+await regia.waitForFunction(() => window.__store['karaokeControl/ev1'] && window.__store['karaokeControl/ev1'].hub, null, { timeout: 6000 });
+ok('telecomando: il PC della sala pubblica lo stato', true);
+const nLoaded = await screen.evaluate(() => window.__yt.loaded.length);
+await regia.evaluate(() => { const d = window.__store['karaokeControl/ev1']; d.cmd = { t: 'play-rid', rid: 'r2', seq: Date.now() + 5 }; window.__notify(); });
+await screen.waitForFunction((n) => window.__yt.loaded.length > n, nLoaded, { timeout: 4000 });
+ok('telecomando: il PC esegue il comando arrivato da Firebase (parte la richiesta scelta)', true);
+await regia.waitForFunction(() => { const h = window.__store['karaokeControl/ev1'].hub; return h && h.now && h.now.rid === 'r2'; }, null, { timeout: 5000 });
+ok('telecomando: lo stato pubblicato dice cosa è in onda', true);
+// 2) un telefono senza schermo: vede lo stato del PC e manda comandi invece di eseguirli
+{ const tel = await ctx.newPage(); await tel.setViewportSize({ width: 390, height: 844 });
+  await tel.goto(base + '/karaoke.html'); await tel.waitForSelector('.req');
+  await tel.evaluate(() => { window.__store['karaokeControl/ev1'] = { hub: { at: Date.now(), st: 'playing', time: 30, dur: 200, vol: 80, now: { rid: 'r2', id: 'SAVEDWONDER', title: 'Wonderwall', artist: 'Oasis', singer: 'Gruppo Ufficio', channel: '', ci: 0, cands: [{ id: 'SAVEDWONDER', title: 'Wonderwall karaoke', channel: 'X' }] } } }; window.__notify(); });
+  await tel.waitForFunction(() => document.getElementById('scr-txt').textContent.includes('Telecomando'), null, { timeout: 4000 });
+  ok('telefono: riconosce il PC della sala e passa in modalità telecomando', (await tel.textContent('#now-who')).includes('Gruppo Ufficio') && (await tel.textContent('#t-cur')) === '0:30');
+  await tel.click('#b-next');
+  await tel.waitForTimeout(200);
+  const cmd = await tel.evaluate(() => window.__store['karaokeControl/ev1'].cmd);
+  ok('telefono: "Prossima" diventa un comando per il PC (non suona sul telefono)', cmd && cmd.t === 'next' && !(await tel.evaluate(() => window.__yt)), JSON.stringify(cmd));
+  await tel.click('.req:nth-child(2)');
+  await tel.waitForTimeout(200);
+  const cmd2 = await tel.evaluate(() => window.__store['karaokeControl/ev1'].cmd);
+  ok('telefono: toccare una richiesta la fa partire sul PC', cmd2 && cmd2.t === 'play-rid' && cmd2.rid === 'r1', JSON.stringify(cmd2));
+  await tel.close(); }
 
 // Spegnimento
 await regia.click('#power');

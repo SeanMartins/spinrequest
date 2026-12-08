@@ -324,8 +324,12 @@ function applyConfig(c) {
 // "Prossimo sul palco": a schermo fermo le prossime richieste scorrono a turno (1ª, 2ª, 3ª…)
 const AFTER = { it: 'A seguire', en: 'Coming up', fr: 'Ensuite', de: 'Danach', es: 'Después', pt: 'Depois' };
 let queue = [], qIdx = 0, qTimer = null;
+let queueKey = '';
 function showNext(n, list) {
-  queue = (list && list.length ? list : (n && n.title ? [n] : []));
+  const nq = (list && list.length ? list : (n && n.title ? [n] : []));
+  const key = JSON.stringify(nq);
+  if (key === queueKey) return;            // stessa coda: non ricominciare il giro
+  queueKey = key; queue = nq;
   qIdx = 0;
   $('next').classList.toggle('on', queue.length > 0);
   clearInterval(qTimer);
