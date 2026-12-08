@@ -1,6 +1,6 @@
 # STATO — SpinRequest
 
-Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/karaoke
+Versione online: main con karaoke (8/12/2026) · regole Firestore pubblicate · YT_API_KEY solo Production
 
 ## Decisioni
 - Si lavora sempre su GitHub main (= produzione). Il vecchio lavoro locale del 4/11 è nel ramo restyling-locale-novembre.
@@ -29,7 +29,7 @@ Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/k
    come Poster Session, niente .bat. L'installer usa karaoke-app/build/installer.nsh (nsis.include): preinstalla uBlock Origin Lite
    ufficiale in Chrome (ddkjiahejlhfcafbddmgiahcphecmpfh) ed Edge (cimighlppcgcoapaliogpjjdehbnofhn) via registro HKCU;
    il browser chiede "Attiva" al primo avvio. Da provare su Windows quando c'è l'installer.
-3. Regole Firestore PUBBLICATE l'8/12 (versione del ramo feature/karaoke). Resta: unire i rami in main, YT_API_KEY anche Production.
+3. FATTO 8/12: karaoke unito in main e online; regole pubblicate. Per le anteprime serve YT_API_KEY anche su Preview.
 
 ## Problemi aperti
 - Nel browser lo schermo chiede un clic per l'audio (blocco autoplay). Pubblicità: nel browser uBlock Origin Lite (Raymond Hill) sul PC
