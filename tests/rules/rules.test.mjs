@@ -41,6 +41,9 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'offers/tokA_acc'), { djUid: 'djA', status: 'open', acceptance: { name: 'Cliente' } });
   await setDoc(doc(db, 'offers/tokA_wd'), { djUid: 'djA', status: 'withdrawn' });
   await setDoc(doc(db, 'bookings/bA'), { djUid: 'djA', date: '2026-12-12', client: 'Cliente A' });
+  await setDoc(doc(db, 'events/evA_open/requests/kar1'), { kind: 'karaoke', title: 'Volare', artist: '', guestName: 'Tavolo 4', played: false, createdAt: now });
+  await setDoc(doc(db, 'events/evA_open/requests/dj1'), { title: 'Levitating', artist: 'Dua Lipa', guestName: 'Marco', played: false, createdAt: now });
+  await setDoc(doc(db, 'karaokeSessions/LINK_REVOCATO_xxxxxxxxxx'), { djUid: 'djA', eventId: 'evA_open', expiresAt: ts(3600e3) });
 });
 
 const guest = env.unauthenticatedContext().firestore();
@@ -139,6 +142,31 @@ await t(B, 'DJ B elimina una data di DJ A', 'deny', () => deleteDoc(doc(djB, 'bo
 await t(B, 'DJ A elimina la propria data', 'ok', () => deleteDoc(doc(djA, 'bookings/bA2')));
 
 await env.cleanup();
+
+// ── Link karaoke per il PC (senza accesso) ──
+const K = 'Link karaoke';
+const TOKEN = 'TOKEN_KARAOKE_abcdefghijk';
+const exp = ts(6 * 3600e3);
+const pc = env.authenticatedContext('anonPC', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+const pc2 = env.authenticatedContext('anonAltro', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+await t(K, 'DJ A crea un link per la propria serata', 'ok', () => setDoc(doc(djA, 'karaokeSessions/' + TOKEN), { djUid: 'djA', eventId: 'evA_open', eventName: 'Evento aperto', expiresAt: exp, createdAt: now }));
+await t(K, 'DJ B crea un link per una serata di DJ A', 'deny', () => setDoc(doc(djB, 'karaokeSessions/TOKEN_B_abcdefghijklmn'), { djUid: 'djB', eventId: 'evA_open', expiresAt: exp }));
+await t(K, 'link con codice troppo corto', 'deny', () => setDoc(doc(djA, 'karaokeSessions/corto'), { djUid: 'djA', eventId: 'evA_open', expiresAt: exp }));
+await t(K, 'link valido più di 2 giorni', 'deny', () => setDoc(doc(djA, 'karaokeSessions/TOKEN_LUNGO_abcdefghijk'), { djUid: 'djA', eventId: 'evA_open', expiresAt: ts(5 * 86400e3) }));
+await t(K, 'il PC con il link legge il link', 'ok', () => getDoc(doc(pc, 'karaokeSessions/' + TOKEN)));
+await t(K, 'ospite elenca tutti i link', 'deny', () => getDocs(collection(guest, 'karaokeSessions')));
+await t(K, 'il PC si registra sul link', 'ok', () => setDoc(doc(pc, 'karaokeDevices/anonPC'), { token: TOKEN, eventId: 'evA_open', expiresAt: exp, createdAt: now }));
+await t(K, 'il PC si registra con una scadenza diversa', 'deny', () => setDoc(doc(pc2, 'karaokeDevices/anonAltro'), { token: TOKEN, eventId: 'evA_open', expiresAt: ts(40 * 3600e3), createdAt: now }));
+await t(K, 'il PC si registra su un\'altra serata', 'deny', () => setDoc(doc(pc2, 'karaokeDevices/anonAltro'), { token: TOKEN, eventId: 'evB', expiresAt: exp, createdAt: now }));
+await t(K, 'il PC segna fatta una richiesta karaoke', 'ok', () => updateDoc(doc(pc, 'events/evA_open/requests/kar1'), { played: true, playedAt: now }));
+await t(K, 'il PC salva il video karaoke scelto', 'ok', () => updateDoc(doc(pc, 'events/evA_open/requests/kar1'), { ytId: 'abcdefghijk', ytTitle: 'Volare karaoke' }));
+await t(K, 'il PC cambia il titolo di una richiesta', 'deny', () => updateDoc(doc(pc, 'events/evA_open/requests/kar1'), { title: 'Altro' }));
+await t(K, 'il PC segna fatta una richiesta per il DJ (non karaoke)', 'deny', () => updateDoc(doc(pc, 'events/evA_open/requests/dj1'), { played: true }));
+await t(K, 'il PC elimina una richiesta', 'deny', () => deleteDoc(doc(pc, 'events/evA_open/requests/kar1')));
+await t(K, 'un altro PC senza link segna fatta una richiesta', 'deny', () => updateDoc(doc(pc2, 'events/evA_open/requests/kar1'), { played: false }));
+await t(K, 'DJ A revoca il link', 'ok', () => deleteDoc(doc(djA, 'karaokeSessions/' + TOKEN)));
+await t(K, 'dopo la revoca il PC non segna più nulla', 'deny', () => updateDoc(doc(pc, 'events/evA_open/requests/kar1'), { played: false }));
+await t(K, 'DJ B revoca un link di DJ A', 'deny', () => deleteDoc(doc(djB, 'karaokeSessions/LINK_REVOCATO_xxxxxxxxxx')));
 
 const fails = results.filter((r) => !r.pass);
 let group = '';

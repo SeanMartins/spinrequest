@@ -40,30 +40,52 @@ const ok = (name, cond, extra = '') => { results.push({ name, pass: !!cond, extr
 // ── 2. Regia + schermo nel browser ──
 const FAKE_FIREBASE = `
 (function(){
-  const db = window.__db = { events: {
-    ev1: { djUid: 'dj1', name: 'Festa', code: 'KAR123', active: true, createdAt: '2026-12-08T20:00:00Z',
-      requests: {
-        r1: { kind: 'karaoke', title: 'Hello', artist: 'Adele', guestName: 'Giulia', played: false, createdAt: '2026-12-08T21:00:00Z' },
-        r2: { kind: 'karaoke', title: 'Wonderwall', artist: 'Oasis', guestName: 'Gruppo Ufficio', played: false, createdAt: '2026-12-08T21:01:00Z', ytId: 'SAVEDWONDER' },
-        rDJ: { title: 'Levitating', artist: 'Dua Lipa', guestName: 'Marco', played: false, createdAt: '2026-12-08T20:45:00Z' },
-        r3: { kind: 'karaoke', title: 'Bohemian Rhapsody', artist: 'Queen', guestName: '', played: true, createdAt: '2026-12-08T20:30:00Z' },
-      } } } };
-  window.__updates = [];
+  // Archivio finto per percorso: 'events/ev1', 'events/ev1/requests/r1', 'karaokeSessions/T'...
+  const store = window.__store = {};
+  const put = (p, d) => { store[p] = JSON.parse(JSON.stringify(d)); };
+  put('djs/dj1', { djName: 'DjSeanMartins', instagram: 'https://www.instagram.com/djseanmartins/' });
+  put('events/ev1', { djUid: 'dj1', name: 'Festa', code: 'KAR123', active: true, createdAt: '2026-12-08T20:00:00Z' });
+  put('events/ev1/requests/r1', { kind: 'karaoke', title: 'Hello', artist: 'Adele', guestName: 'Giulia', played: false, createdAt: '2026-12-08T21:00:00Z' });
+  put('events/ev1/requests/r2', { kind: 'karaoke', title: 'Wonderwall', artist: 'Oasis', guestName: 'Gruppo Ufficio', played: false, createdAt: '2026-12-08T21:01:00Z', ytId: 'SAVEDWONDER' });
+  put('events/ev1/requests/rDJ', { title: 'Levitating', artist: 'Dua Lipa', guestName: 'Marco', played: false, createdAt: '2026-12-08T20:45:00Z' });
+  put('events/ev1/requests/r3', { kind: 'karaoke', title: 'Bohemian Rhapsody', artist: 'Queen', guestName: '', played: true, createdAt: '2026-12-08T20:30:00Z' });
+  if (window.__seedStore) Object.assign(store, JSON.parse(JSON.stringify(window.__seedStore)));
+  window.__updates = []; window.__added = [];
+  const params = new URLSearchParams(location.search);
+  const anon = !!params.get('t');
+  const user = anon ? { uid: 'anonPC', isAnonymous: true } : { uid: 'dj1', isAnonymous: false };
   const listeners = [];
-  function reqSnap(evId){ const rq = db.events[evId].requests; return { docs: Object.keys(rq).map((id)=>({ id, data:()=>({...rq[id]}) })) }; }
-  function notify(){ listeners.forEach((l)=>l.cb(reqSnap(l.ev))); }
+  const isTs = (v) => v && typeof v === 'object' && '__ts' in v;
+  function wrap(v){ if (Array.isArray(v)) return v.map(wrap); if (isTs(v)) return { toDate: () => new Date(v.__ts), __ts: v.__ts }; if (v && typeof v === 'object') { const o = {}; for (const k in v) o[k] = wrap(v[k]); return o; } return v; }
+  function plain(v){ if (v && v.toDate) return { __ts: v.toDate().getTime() }; if (v && typeof v === 'object' && !Array.isArray(v)) { const o = {}; for (const k in v) o[k] = plain(v[k]); return o; } return v; }
+  function snapDoc(path){ const id = path.split('/').pop(); const d = store[path]; return { id, exists: !!d, data: () => d ? wrap(d) : undefined }; }
+  function children(coll){ return Object.keys(store).filter((k) => k.startsWith(coll + '/') && k.slice(coll.length + 1).indexOf('/') < 0); }
+  function notify(){ listeners.forEach((l) => l.cb(l.make())); }
+  function query(coll, filters){
+    const run = () => { const docs = children(coll).filter((k) => filters.every(([f, op, v]) => op === '==' ? store[k][f] === v : true)).map(snapDoc); return { empty: !docs.length, docs }; };
+    const q = { where(f, op, v){ return query(coll, filters.concat([[f, op, v]])); }, limit(){ return q; }, orderBy(){ return q; },
+      get: async () => run(),
+      onSnapshot(cb){ const l = { make: run, cb }; listeners.push(l); setTimeout(() => cb(run()), 0); return () => {}; },
+      doc(id){ return docRef(coll + '/' + id); },
+      add: async (data) => { const id = 'g' + Date.now() + Math.random().toString(36).slice(2, 5); put(coll + '/' + id, plain(data)); window.__added.push(data); setTimeout(notify, 0); return { id }; } };
+    return q;
+  }
+  function docRef(path){ return {
+    get: async () => snapDoc(path),
+    set: async (data) => { put(path, plain(data)); setTimeout(notify, 0); },
+    update: async (data) => { window.__updates.push({ rid: path.split('/').pop(), path, data }); Object.assign(store[path], plain(data)); setTimeout(notify, 0); },
+    delete: async () => { delete store[path]; setTimeout(notify, 0); },
+    onSnapshot(cb){ const l = { make: () => snapDoc(path), cb }; listeners.push(l); setTimeout(() => cb(snapDoc(path)), 0); return () => {}; },
+    collection(name){ return query(path + '/' + name, []); },
+  }; }
   window.firebase = {
     initializeApp(){},
-    auth(){ return { onAuthStateChanged(cb){ setTimeout(()=>cb({ uid:'dj1' }),0); }, signInWithEmailAndPassword: async()=>{} }; },
-    firestore(){ return { collection(name){ return {
-      where(){ const q = { limit(){ return q; }, where(){ return q; }, get: async()=>({ empty:false, docs: Object.keys(db.events).map((id)=>({ id, data:()=>{ const {requests, ...e} = db.events[id]; return e; } })) }) }; return q; },
-      doc(evId){ if (name === 'djs') return { get: async()=>({ data:()=>({ djName:'DjSeanMartins', instagram:'https://www.instagram.com/djseanmartins/' }) }) };
-        return { onSnapshot(cb){ const { requests, ...e } = db.events[evId] || {}; setTimeout(()=>cb({ exists:true, id:evId, data:()=>e }),0); return ()=>{}; }, collection(){ return {
-        add: async(data)=>{ const id='g'+Date.now(); db.events[evId].requests[id]=data; window.__added=(window.__added||[]).concat([data]); setTimeout(notify,0); return { id }; },
-        onSnapshot(cb){ const l={ev:evId,cb}; listeners.push(l); setTimeout(()=>cb(reqSnap(evId)),0); return ()=>{}; },
-        doc(rid){ return { update: async(data)=>{ window.__updates.push({rid,data}); Object.assign(db.events[evId].requests[rid], data); setTimeout(notify,0); } }; },
-      }; } }; },
-    }; } }; },
+    auth(){ return { currentUser: anon ? null : user,
+      onAuthStateChanged(cb){ setTimeout(() => cb(user), 0); },
+      signInWithEmailAndPassword: async () => {},
+      async signInAnonymously(){ this.currentUser = user; window.__anonSignIn = true; return { user }; } }; },
+    firestore: Object.assign(function(){ return { collection(name){ return query(name, []); } }; }, {
+      Timestamp: { fromDate: (d) => ({ toDate: () => d }) }, FieldValue: { increment: (n) => n } }),
   };
 })();`;
 
@@ -217,6 +239,52 @@ await g.waitForTimeout(400);
 const added2 = await g.evaluate(() => window.__added || []);
 ok('ospiti: invio dalla casella di ricerca con il tasto Invio', added2.length >= 1 && added2.at(-1).title === 'Azzurro Celentano', JSON.stringify(added2.at(-1)));
 
+// ── 4. Link per il PC del karaoke ──
+const dj = await ctx.newPage();
+await dj.goto(base + '/karaoke.html');
+await dj.waitForSelector('.req');
+await dj.selectOption('#lk-dur', '12');
+await dj.click('#lk-new');
+await dj.waitForFunction(() => document.getElementById('lk-url').value.includes('?t='));
+const link = await dj.inputValue('#lk-url');
+const token = new URL(link).searchParams.get('t');
+const sess = await dj.evaluate((t) => window.__store['karaokeSessions/' + t], token);
+ok('DJ: crea il link con codice lungo per la serata', token.length >= 20 && sess && sess.eventId === 'ev1' && sess.djUid === 'dj1', link);
+ok('DJ: scadenza 12 ore', sess && Math.abs(sess.expiresAt.__ts - Date.now() - 12 * 3600e3) < 60e3);
+await dj.waitForFunction(() => document.getElementById('lk-list').textContent.includes('Festa'));
+ok('DJ: il link compare tra quelli attivi', true);
+
+const pcPage = await ctx.newPage();
+pcPage.on('pageerror', (e) => errors.push('pc ' + e.message));
+// il PC ha un archivio suo: gli diamo il link creato dal DJ (in produzione è lo stesso Firestore)
+await pcPage.addInitScript((seed) => { window.__seedStore = seed; }, { ['karaokeSessions/' + token]: sess });
+await pcPage.goto(base + '/karaoke.html?t=' + token);
+await pcPage.waitForSelector('.req', { timeout: 5000 });
+ok('PC: si apre senza email e password (accesso anonimo)', await pcPage.evaluate(() => window.__anonSignIn === true) && !(await pcPage.isVisible('#login')));
+const dev = await pcPage.evaluate(() => window.__store['karaokeDevices/anonPC']);
+ok('PC: si registra sul link', dev && dev.token === new URL(link).searchParams.get('t') && dev.eventId === 'ev1');
+ok('PC: mostra la serata e la scadenza, niente scelta serate né pannello link', (await pcPage.textContent('#link-pill')).includes('Festa') && !(await pcPage.isVisible('#ev-sel')) && !(await pcPage.isVisible('#link-panel')));
+ok('PC: vede le richieste karaoke', (await pcPage.$$('.req')).length === 3);
+await pcPage.click('.req:nth-child(2) .mark');
+await pcPage.waitForFunction(() => window.__updates.some((u) => u.rid === 'r1' && u.data.played === true));
+ok('PC: segna fatta una richiesta', true);
+
+// Link scaduto e link inesistente
+const expired = { ...sess, expiresAt: { __ts: Date.now() - 1000 } };
+const pcOld = await ctx.newPage();
+await pcOld.addInitScript((seed) => { window.__seedStore = seed; }, { 'karaokeSessions/SCADUTO_abcdefghijklmn': expired });
+await pcOld.goto(base + '/karaoke.html?t=SCADUTO_abcdefghijklmn');
+await pcOld.waitForFunction(() => !document.getElementById('link-err').classList.contains('hidden'));
+ok('PC: link scaduto → messaggio, niente regia', (await pcOld.textContent('#link-err-t')) === 'Link scaduto' && !(await pcOld.isVisible('#app')));
+await pcOld.goto(base + '/karaoke.html?t=NONESISTE_abcdefghijklm');
+await pcOld.waitForFunction(() => !document.getElementById('link-err').classList.contains('hidden'));
+ok('PC: link revocato o inesistente → messaggio', (await pcOld.textContent('#link-err-t')) === 'Link non valido');
+
+// DJ revoca
+await dj.click('#lk-list button:nth-of-type(2)');
+await dj.waitForFunction((t) => !window.__store['karaokeSessions/' + t], token);
+ok('DJ: revoca il link', true);
+ok('nessun errore JavaScript (link)', errors.length === 0, errors.join(' | '));
 await browser.close();
 server.close();
 

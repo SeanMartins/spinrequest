@@ -10,6 +10,42 @@ service cloud.firestore {
         && (!('closesAt' in ev) || request.time < ev.closesAt);
     }
 
+    // Link karaoke per il PC (karaoke.html?t=CODICE): il PC entra in modo anonimo e si registra
+    // in karaokeDevices/{uid}. Vale solo per una serata, finché il link esiste e non è scaduto. (2026-12-08)
+    function karaokeSessionOk(token, eventId, expiresAt) {
+      let k = get(/databases/$(database)/documents/karaokeSessions/$(token)).data;
+      return k.eventId == eventId && k.expiresAt == expiresAt && request.time < k.expiresAt;
+    }
+    function karaokeDevice(eventId) {
+      let devPath = /databases/$(database)/documents/karaokeDevices/$(request.auth.uid);
+      return exists(devPath) && karaokeDeviceOk(get(devPath).data, eventId);
+    }
+    function karaokeDeviceOk(d, eventId) {
+      return d.eventId == eventId && request.time < d.expiresAt
+        && exists(/databases/$(database)/documents/karaokeSessions/$(d.token));
+    }
+
+    match /karaokeSessions/{token} {
+      // chi ha il link legge solo quel link; il DJ elenca, crea e revoca i propri
+      allow get: if true;
+      allow list: if request.auth != null && resource.data.djUid == request.auth.uid;
+      allow create: if request.auth != null
+        && token.size() >= 20
+        && request.resource.data.keys().hasOnly(['djUid', 'eventId', 'eventName', 'expiresAt', 'createdAt'])
+        && request.resource.data.djUid == request.auth.uid
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(2, 'd')
+        && get(/databases/$(database)/documents/events/$(request.resource.data.eventId)).data.djUid == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.djUid == request.auth.uid;
+    }
+
+    match /karaokeDevices/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['token', 'eventId', 'expiresAt', 'createdAt'])
+        && karaokeSessionOk(request.resource.data.token, request.resource.data.eventId, request.resource.data.expiresAt);
+    }
+
     match /djs/{userId} {
       allow read: if true;
       allow write: if request.auth != null && request.auth.uid == userId;
@@ -46,6 +82,10 @@ service cloud.firestore {
         // Come le regole pubblicate: solo il DJ proprietario dell'evento modifica o elimina le richieste
         allow update, delete: if request.auth != null
           && get(/databases/$(database)/documents/events/$(eventId)).data.djUid == request.auth.uid;
+        // Il PC del karaoke aperto con il link: solo richieste karaoke, solo fatta/da fare e video scelto
+        allow update: if resource.data.get('kind', '') == 'karaoke'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['played', 'playedAt', 'ytId', 'ytTitle'])
+          && karaokeDevice(eventId);
       }
 
       match /suggestions/{suggId} {

@@ -10,6 +10,10 @@ Versione online: 1.3.3 (main) · Rami aperti: fix/regole-sicurezza → feature/k
 - Ospiti dal QR dello schermo: guest.html?e=CODICE&k=1(&lang=xx): testi "nome o gruppo", la richiesta ha kind:"karaoke".
   La regia karaoke mostra solo kind karaoke; la coda del DJ (index.html) le esclude. Stessa serata, code separate.
 
+- Link per il PC del karaoke (karaoke.html?t=TOKEN): karaokeSessions/{token} creato dal DJ (scadenza max 2 giorni),
+  il PC entra con accesso anonimo e si registra in karaokeDevices/{uid}; le regole gli lasciano solo played/playedAt/ytId/ytTitle
+  delle richieste karaoke di quella serata. Revoca = cancellare il link. Serve 'Anonimo' attivo in Firebase Authentication.
+
 ## Ultimo lavoro (8/12)
 - Regole Firestore più strette + .vercelignore (ramo fix/regole-sicurezza, NON ancora pubblicate).
 - Karaoke: coda in ordine di arrivo con pallino rosso/verde, clic = parte la versione karaoke sullo schermo,

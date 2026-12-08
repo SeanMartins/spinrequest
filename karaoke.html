@@ -131,9 +131,10 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
 
 <div id="app" class="hidden">
   <header>
-    <a href="index.html" class="btn btn-icon" title="Torna a SpinRequest" aria-label="Torna a SpinRequest">←</a>
+    <a href="index.html" class="btn btn-icon" id="back-btn" title="Torna a SpinRequest" aria-label="Torna a SpinRequest">←</a>
     <div class="brand">🎤 <b>Karaoke</b> · regia</div>
     <select class="sel" id="ev-sel" aria-label="Serata"></select>
+    <span class="pill hidden" id="link-pill" title="Aperto con il link del DJ, senza accesso">🔗 <span id="link-pill-t"></span></span>
     <div class="spacer"></div>
     <span class="pill" title="Stato della finestra sul 2° monitor"><span class="dot" id="scr-dot"></span><span id="scr-txt">Schermo chiuso</span></span>
     <button class="btn" id="open-scr" type="button">🖥 Apri schermo</button>
@@ -185,6 +186,23 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
         <div class="hint" id="yt-search-hint"></div>
       </div>
 
+      <div class="panel" id="link-panel">
+        <div class="label">Link per il PC del karaoke</div>
+        <div class="hint" style="margin:0 0 10px">Apri il karaoke su un altro PC senza email e password: il link vale solo per questa serata e scade da solo.</div>
+        <div class="row">
+          <select class="sel" id="lk-dur" style="max-width:none;flex:1" aria-label="Durata del link">
+            <option value="night">Fino alle 06:00 (fine serata)</option><option value="6">6 ore</option><option value="12">12 ore</option><option value="24">24 ore</option>
+          </select>
+          <button class="btn btn-primary" id="lk-new" type="button">Crea link</button>
+        </div>
+        <div id="lk-out" class="hidden" style="margin-top:10px">
+          <div class="row"><input class="input" id="lk-url" readonly><button class="btn" id="lk-copy" type="button">Copia</button><button class="btn" id="lk-share" type="button">Invia</button></div>
+          <div class="hint" id="lk-exp"></div>
+        </div>
+        <div class="label" style="margin-top:14px">Link attivi</div>
+        <div id="lk-list"></div>
+      </div>
+
       <div class="panel">
         <div class="label">Schermo</div>
         <div class="grid2">
@@ -207,7 +225,10 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
   </main>
 </div>
 
-<div style="position:fixed;right:14px;bottom:8px;font-size:11px;color:var(--tx3);pointer-events:none">SpinRequest · © DjSeanMartins</div>
+<div style="position:fixed;left:16px;bottom:8px;font-size:11px;color:var(--tx3);pointer-events:none">SpinRequest · © DjSeanMartins</div>
+<div id="link-err" class="hidden" style="position:fixed;inset:0;z-index:55;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;background:var(--bg0)">
+  <div style="font-size:40px">🔗</div><h1 id="link-err-t" style="font-size:24px"></h1><p id="link-err-p" style="color:var(--tx2);max-width:460px"></p>
+</div>
 <div id="offscreen" class="hidden">
   <h1>Karaoke spento</h1>
   <p>Lo schermo è chiuso e la musica è ferma.</p>
@@ -310,22 +331,126 @@ function pushNext() {
 }
 
 // ── Avvio ──
+// Link per il PC del karaoke (karaoke.html?t=CODICE): niente accesso con password.
+// Il PC entra in modo anonimo e si registra sul link (karaokeDevices/{uid}); le regole Firestore
+// gli permettono solo di segnare fatte le richieste karaoke di quella serata, fino alla scadenza.
+const LINK_TOKEN = (new URLSearchParams(location.search).get('t') || '').trim();
+let linkSession = null, linkTimer = null;
+
 function boot() {
   firebase.initializeApp(FIREBASE_CONFIG);
   AUTH = firebase.auth(); DB = firebase.firestore();
+  $('c-lang').value = cfg.lang; $('c-pos').value = cfg.qrPos; $('c-qr').checked = cfg.qrShow;
+  $('hide-done').checked = store.get('sr_karaoke_hide', false);
+  if (LINK_TOKEN) return bootLink();
   AUTH.onAuthStateChanged((u) => {
-    user = u;
-    $('login').classList.toggle('hidden', !!u);
-    $('app').classList.toggle('hidden', !u);
-    if (u) loadEvents();
+    user = u && !u.isAnonymous ? u : null;
+    $('login').classList.toggle('hidden', !!user);
+    $('app').classList.toggle('hidden', !user);
+    if (user) { loadEvents(); }
   });
   $('login-form').addEventListener('submit', async (e) => {
     e.preventDefault(); $('l-err').textContent = '';
     try { await AUTH.signInWithEmailAndPassword($('l-email').value.trim(), $('l-pw').value); }
     catch (err) { $('l-err').textContent = 'Accesso non riuscito: controlla email e password.'; }
   });
-  $('c-lang').value = cfg.lang; $('c-pos').value = cfg.qrPos; $('c-qr').checked = cfg.qrShow;
-  $('hide-done').checked = store.get('sr_karaoke_hide', false);
+}
+
+function linkError(title, text) {
+  $('app').classList.add('hidden'); $('login').classList.add('hidden');
+  $('link-err').classList.remove('hidden');
+  $('link-err-t').textContent = title; $('link-err-p').textContent = text;
+  if (unReq) { unReq(); unReq = null; }
+  if (now) { sendScreen({ t: 'stop' }); }
+  send({ t: 'off' });
+}
+async function bootLink() {
+  try {
+    if (!AUTH.currentUser) await AUTH.signInAnonymously();
+    const snap = await DB.collection('karaokeSessions').doc(LINK_TOKEN).get();
+    if (!snap.exists) return linkError('Link non valido', 'Questo link karaoke non esiste o è stato revocato dal DJ. Chiedine uno nuovo.');
+    linkSession = snap.data();
+    const exp = linkSession.expiresAt && linkSession.expiresAt.toDate ? linkSession.expiresAt.toDate() : new Date(0);
+    if (Date.now() >= exp.getTime()) return linkError('Link scaduto', 'Questo link karaoke è scaduto. Chiedi al DJ di crearne uno nuovo.');
+    // Il PC si registra sul link: serve alle regole per permettergli di segnare le richieste.
+    await DB.collection('karaokeDevices').doc(AUTH.currentUser.uid).set({
+      token: LINK_TOKEN, eventId: linkSession.eventId, expiresAt: linkSession.expiresAt, createdAt: new Date().toISOString(),
+    });
+    const ev = await DB.collection('events').doc(linkSession.eventId).get();
+    if (!ev.exists) return linkError('Serata non trovata', 'La serata collegata a questo link non esiste più.');
+    events = [{ id: ev.id, ...ev.data() }];
+    $('app').classList.remove('hidden');
+    $('ev-sel').classList.add('hidden'); $('link-pill').classList.remove('hidden');
+    $('link-pill-t').textContent = (events[0].name || 'Serata') + ' · fino alle ' + exp.toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    $('back-btn').classList.add('hidden'); $('link-panel').classList.add('hidden');
+    selectEvent(ev.id);
+    clearInterval(linkTimer);
+    linkTimer = setInterval(async () => {
+      if (Date.now() >= exp.getTime()) { clearInterval(linkTimer); return linkError('Link scaduto', 'Il tempo di questo link è finito: il karaoke si è spento. Chiedi al DJ un link nuovo.'); }
+      // Revoca dal DJ: il link non esiste più
+      try { const s2 = await DB.collection('karaokeSessions').doc(LINK_TOKEN).get(); if (!s2.exists) { clearInterval(linkTimer); linkError('Link revocato', 'Il DJ ha disattivato questo link.'); } } catch (_) {}
+    }, 60000);
+  } catch (e) {
+    console.error(e);
+    linkError('Non riesco ad aprire il karaoke', e && e.code === 'auth/operation-not-allowed'
+      ? 'Su Firebase manca l\'accesso anonimo (Authentication → Metodo di accesso → Anonimo).'
+      : 'Controlla la connessione a Internet e ricarica la pagina.');
+  }
+}
+
+// ── Link per il PC (lato DJ con accesso) ──
+function randomToken() {
+  const b = new Uint8Array(18); crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function nextSixAm() {
+  const n = new Date(); const d = new Date(n.getFullYear(), n.getMonth(), n.getDate(), 6, 0, 0, 0);
+  while (d.getTime() - n.getTime() < 2 * 3600e3) d.setDate(d.getDate() + 1);
+  return d;
+}
+function linkUrl(token) { return `${location.origin}${location.pathname}?t=${encodeURIComponent(token)}`; }
+async function createLink() {
+  if (!user || !event) return;
+  const v = $('lk-dur').value;
+  const exp = v === 'night' ? nextSixAm() : new Date(Date.now() + Number(v) * 3600e3);
+  const token = randomToken();
+  try {
+    await DB.collection('karaokeSessions').doc(token).set({
+      djUid: user.uid, eventId: event.id, eventName: String(event.name || '').slice(0, 120),
+      expiresAt: firebase.firestore.Timestamp.fromDate(exp), createdAt: new Date().toISOString(),
+    });
+    showLink(token, exp); loadLinks();
+  } catch (e) { console.error(e); toast('Link non creato: controlla la connessione'); }
+}
+function showLink(token, exp) {
+  const url = linkUrl(token);
+  $('lk-out').classList.remove('hidden');
+  $('lk-url').value = url;
+  $('lk-exp').textContent = 'Valido fino a ' + exp.toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+async function loadLinks() {
+  if (!user) return;
+  const box = $('lk-list'); box.innerHTML = '';
+  try {
+    const snap = await DB.collection('karaokeSessions').where('djUid', '==', user.uid).get();
+    const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      .filter((l) => l.expiresAt && l.expiresAt.toDate && l.expiresAt.toDate().getTime() > Date.now())
+      .sort((a, b) => a.expiresAt.toDate() - b.expiresAt.toDate());
+    if (!list.length) { box.append(el('div', 'hint', 'Nessun link attivo.')); return; }
+    list.forEach((l) => {
+      const row = el('div', 'row'); row.style.marginTop = '6px';
+      const t = el('div', 'hint', (l.eventName || 'Serata') + ' · fino alle ' + l.expiresAt.toDate().toLocaleString('it-IT', { weekday: 'short', hour: '2-digit', minute: '2-digit' }));
+      t.style.flex = '1'; t.style.margin = '0';
+      const cp = el('button', 'btn', 'Copia'); cp.type = 'button'; cp.addEventListener('click', () => copyText(linkUrl(l.id)));
+      const rv = el('button', 'btn', 'Revoca'); rv.type = 'button';
+      rv.addEventListener('click', async () => { try { await DB.collection('karaokeSessions').doc(l.id).delete(); toast('Link revocato'); loadLinks(); } catch (_) { toast('Non revocato'); } });
+      row.append(t, cp, rv); box.append(row);
+    });
+  } catch (e) { box.append(el('div', 'hint', 'Non riesco a leggere i link attivi.')); }
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); toast('Link copiato'); }
+  catch (_) { $('lk-url').value = t; $('lk-url').select(); toast('Seleziona e copia il link'); }
 }
 
 async function loadEvents() {
@@ -337,6 +462,7 @@ async function loadEvents() {
   events.slice(0, 30).forEach((e) => { const o = el('option', null, (e.active ? '● ' : '') + (e.name || 'Serata') + (e.date ? ' · ' + e.date : '') + ' · ' + (e.code || '')); o.value = e.id; sel.append(o); });
   const saved = store.get('sr_karaoke_event', '');
   selectEvent(events.find((e) => e.id === saved && e.active) ? saved : events[0].id);
+  loadLinks();
 }
 
 function selectEvent(id) {
@@ -538,6 +664,13 @@ function powerOn() {
   openScreen();
 }
 $('power').addEventListener('click', () => (powered ? powerOff() : powerOn()));
+$('lk-new').addEventListener('click', createLink);
+$('lk-copy').addEventListener('click', () => copyText($('lk-url').value));
+$('lk-share').addEventListener('click', () => {
+  const url = $('lk-url').value;
+  if (navigator.share) navigator.share({ title: 'Karaoke · regia', text: 'Link per aprire il karaoke sul PC', url }).catch(() => {});
+  else copyText(url);
+});
 $('power-on').addEventListener('click', powerOn);
 
 document.addEventListener('keydown', (e) => {
