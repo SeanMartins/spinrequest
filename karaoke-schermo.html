@@ -25,7 +25,11 @@ body.playing #idle,body.paused #idle{opacity:0;pointer-events:none}
 .idle-text{flex:1;min-width:0}
 .kicker{font-size:1.6vw;letter-spacing:.5em;text-transform:uppercase;color:var(--tx2)}
 .big{font-size:8.5vw;font-weight:900;line-height:.95;letter-spacing:-.03em;margin-top:1.4vh;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.event{font-size:2vw;color:var(--tx2);margin-top:1.6vh}
+.event{display:inline-block;font-size:3.2vw;font-weight:800;color:var(--tx);margin-top:2.2vh;padding:.6vh 1.6vw;border-radius:99px;border:1px solid rgba(168,85,247,.45);background:rgba(168,85,247,.14);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.event:empty{display:none}
+.copy{position:fixed;left:0;right:0;bottom:1.6vh;text-align:center;font-size:.85vw;color:rgba(255,255,255,.35);letter-spacing:.05em;z-index:4}
+body.playing .copy,body.paused .copy{display:none}
+#qr-box .copy2{font-size:.7vw;color:rgba(255,255,255,.4);margin-top:.4vh}
 #next{margin-top:6vh;padding:2.4vh 2vw;border-left:.4vw solid #ec4899;background:rgba(255,255,255,.04);border-radius:0 1.2vw 1.2vw 0;display:none}
 #next.on{display:block}
 #next .lbl{font-size:1.3vw;letter-spacing:.3em;text-transform:uppercase;color:#ec4899}
@@ -78,7 +82,8 @@ body.mouse #fs-btn{display:block}
   <div class="idle-qr"><div class="qr" id="qr-idle"></div><div class="cap" id="cap-idle"></div></div>
 </div>
 
-<div id="qr-box" class="br"><div class="qr" id="qr-small"></div><div><div class="cap" id="cap-small"></div><div class="code" id="code-small"></div></div></div>
+<div id="qr-box" class="br"><div class="qr" id="qr-small"></div><div><div class="cap" id="cap-small"></div><div class="code" id="code-small"></div><div class="copy2">© DjSeanMartins</div></div></div>
+<div class="copy">SpinRequest · © DjSeanMartins</div>
 <div id="singer"></div>
 
 <div class="overlay" id="needclick"><h1>🔊 Clicca qui</h1><p>Il browser blocca l'audio finché qualcuno non clicca su questa finestra. Serve una volta sola a serata.</p><button class="btn" type="button">Attiva l'audio</button></div>

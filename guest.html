@@ -120,7 +120,7 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
         <div id="dj-avatar-g" style="width:76px;height:76px;background:var(--bg1);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;overflow:hidden;position:relative;z-index:1;margin:2px">DJ</div>
       </div>
         <div style="font-size:22px;font-weight:700" id="g-dj-name">DJ Name</div>
-        <div style="font-size:13px;color:var(--tx2);margin-top:4px" id="g-event-name">Event</div>
+        <div style="display:inline-block;margin-top:10px;padding:6px 16px;border-radius:99px;border:1px solid rgba(168,85,247,.45);background:rgba(168,85,247,.12);font-size:17px;font-weight:700;letter-spacing:.01em;color:var(--tx);max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="g-event-name">Event</div>
         <div id="g-dj-bio" style="font-size:12px;color:var(--tx3);margin-top:6px;padding:0 20px;line-height:1.5;display:none"></div>
       </div>
       <!-- Contatti -->
@@ -271,12 +271,6 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
 
   </div>
 
-  <!-- Copyright footer -->
-  <div style="text-align:center;padding:12px 0 calc(var(--sb)+16px);color:var(--tx3);font-size:10px">
-    <img src="/logo.png" style="width:20px;height:20px;object-fit:contain;opacity:.35;vertical-align:middle;margin-right:4px">
-    SpinRequest · © @DJSeanMartins
-  </div>
-
   <!-- Success screen -->
   <div id="success" style="display:none;flex:1;align-items:center;justify-content:center;padding:32px;text-align:center">
     <div>
@@ -284,7 +278,16 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
       <div style="font-size:20px;font-weight:700;margin-bottom:8px" id="s-title">Request sent!</div>
       <div style="font-size:14px;color:var(--tx2);margin-bottom:28px" id="s-sub">The DJ will see it now</div>
       <button class="btn btn-primary" onclick="resetForm()" id="s-another">Send another</button>
+      <!-- Facoltativo: seguire il DJ su Instagram dopo la richiesta -->
+      <a id="s-ig" href="#" target="_blank" rel="noopener" style="display:none;margin-top:14px;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border-radius:24px;border:1px solid rgba(225,48,108,.45);background:rgba(225,48,108,.1);color:#E1306C;font-size:14px;font-weight:600;text-decoration:none"><span>📸</span><span id="s-ig-lbl">Follow on Instagram</span></a>
+      <div id="s-ig-handle" style="display:none;margin-top:6px;font-size:12px;color:var(--tx3)"></div>
     </div>
+  </div>
+
+  <!-- Copyright footer -->
+  <div style="text-align:center;padding:12px 0 calc(var(--sb)+16px);color:var(--tx3);font-size:10px">
+    <img src="/logo.png" style="width:20px;height:20px;object-fit:contain;opacity:.35;vertical-align:middle;margin-right:4px">
+    SpinRequest · © @DJSeanMartins
   </div>
 </div>
 
@@ -299,12 +302,12 @@ function toast(msg,dur=2500){const el=$('toast');el.textContent=msg;el.classList
 
 // ── LANG ──
 const GUEST_T={
-  en:{requestTitle:"Request a song",songLbl:"Song title",artistLbl:"Artist",nameLbl:"Your name (optional)",tipTitle:"Leave a tip",tipSub:"Optional — via PayPal",skipTip:"Skip",sendBtn:"🎵 Send request",writeLbl:"Write",shareLbl:"Share your experience",successTitle:"Request sent!",successSub:"The DJ will see it now",anotherBtn:"Send another",nfTitle:"Event not found",nfSub:"Check the code and try again",clTitle:"Requests closed",clSub:"The DJ is no longer taking requests for this event"},
-  it:{requestTitle:"Richiedi un brano",songLbl:"Titolo canzone",artistLbl:"Artista",nameLbl:"Il tuo nome (opzionale)",tipTitle:"Lascia un contributo",tipSub:"Facoltativo — via PayPal",skipTip:"Salta",sendBtn:"🎵 Invia richiesta",writeLbl:"Scrivi",shareLbl:"Condividi la tua serata",successTitle:"Richiesta inviata!",successSub:"Il DJ la vedrà subito",anotherBtn:"Invia un'altra",nfTitle:"Evento non trovato",nfSub:"Controlla il codice e riprova",clTitle:"Richieste chiuse",clSub:"Il DJ non accetta più richieste per questo evento"},
-  fr:{requestTitle:"Demander une chanson",songLbl:"Titre",artistLbl:"Artiste",nameLbl:"Votre nom (optionnel)",tipTitle:"Laisser un pourboire",tipSub:"Optionnel — via PayPal",skipTip:"Passer",sendBtn:"🎵 Envoyer",writeLbl:"Écrire",shareLbl:"Partagez votre soirée",successTitle:"Demande envoyée!",successSub:"Le DJ va la voir",anotherBtn:"Envoyer une autre",nfTitle:"Événement introuvable",nfSub:"Vérifiez le code",clTitle:"Demandes fermées",clSub:"Le DJ n'accepte plus de demandes pour cet événement"},
-  de:{requestTitle:"Song anfragen",songLbl:"Titel",artistLbl:"Künstler",nameLbl:"Dein Name (optional)",tipTitle:"Trinkgeld geben",tipSub:"Optional — via PayPal",skipTip:"Überspringen",sendBtn:"🎵 Senden",writeLbl:"Schreiben",shareLbl:"Erlebnis teilen",successTitle:"Anfrage gesendet!",successSub:"Der DJ sieht es jetzt",anotherBtn:"Noch eine senden",nfTitle:"Event nicht gefunden",nfSub:"Code prüfen",clTitle:"Anfragen geschlossen",clSub:"Der DJ nimmt für dieses Event keine Anfragen mehr an"},
-  es:{requestTitle:"Pedir una canción",songLbl:"Título",artistLbl:"Artista",nameLbl:"Tu nombre (opcional)",tipTitle:"Dejar propina",tipSub:"Opcional — via PayPal",skipTip:"Omitir",sendBtn:"🎵 Enviar",writeLbl:"Escribir",shareLbl:"Comparte tu experiencia",successTitle:"¡Solicitud enviada!",successSub:"El DJ la verá ahora",anotherBtn:"Enviar otra",nfTitle:"Evento no encontrado",nfSub:"Comprueba el código",clTitle:"Solicitudes cerradas",clSub:"El DJ ya no acepta solicitudes para este evento"},
-  pt:{requestTitle:"Pedir uma música",songLbl:"Título",artistLbl:"Artista",nameLbl:"O teu nome (opcional)",tipTitle:"Deixar gorjeta",tipSub:"Opcional — via PayPal",skipTip:"Saltar",sendBtn:"🎵 Enviar pedido",writeLbl:"Escrever",shareLbl:"Partilha a tua experiência",successTitle:"Pedido enviado!",successSub:"O DJ vai ver agora",anotherBtn:"Enviar outro",nfTitle:"Evento não encontrado",nfSub:"Verifica o código",clTitle:"Pedidos fechados",clSub:"O DJ já não aceita pedidos para este evento"},
+  en:{igFollow:"Follow me on Instagram",requestTitle:"Request a song",songLbl:"Song title",artistLbl:"Artist",nameLbl:"Your name (optional)",tipTitle:"Leave a tip",tipSub:"Optional — via PayPal",skipTip:"Skip",sendBtn:"🎵 Send request",writeLbl:"Write",shareLbl:"Share your experience",successTitle:"Thank you! Request sent",successSub:"The DJ will see it now",anotherBtn:"Send another",nfTitle:"Event not found",nfSub:"Check the code and try again",clTitle:"Requests closed",clSub:"The DJ is no longer taking requests for this event"},
+  it:{igFollow:"Seguimi su Instagram",requestTitle:"Richiedi un brano",songLbl:"Titolo canzone",artistLbl:"Artista",nameLbl:"Il tuo nome (opzionale)",tipTitle:"Lascia un contributo",tipSub:"Facoltativo — via PayPal",skipTip:"Salta",sendBtn:"🎵 Invia richiesta",writeLbl:"Scrivi",shareLbl:"Condividi la tua serata",successTitle:"Grazie! Richiesta inviata",successSub:"Il DJ la vedrà subito",anotherBtn:"Invia un'altra",nfTitle:"Evento non trovato",nfSub:"Controlla il codice e riprova",clTitle:"Richieste chiuse",clSub:"Il DJ non accetta più richieste per questo evento"},
+  fr:{igFollow:"Suis-moi sur Instagram",requestTitle:"Demander une chanson",songLbl:"Titre",artistLbl:"Artiste",nameLbl:"Votre nom (optionnel)",tipTitle:"Laisser un pourboire",tipSub:"Optionnel — via PayPal",skipTip:"Passer",sendBtn:"🎵 Envoyer",writeLbl:"Écrire",shareLbl:"Partagez votre soirée",successTitle:"Merci ! Demande envoyée",successSub:"Le DJ va la voir",anotherBtn:"Envoyer une autre",nfTitle:"Événement introuvable",nfSub:"Vérifiez le code",clTitle:"Demandes fermées",clSub:"Le DJ n'accepte plus de demandes pour cet événement"},
+  de:{igFollow:"Folge mir auf Instagram",requestTitle:"Song anfragen",songLbl:"Titel",artistLbl:"Künstler",nameLbl:"Dein Name (optional)",tipTitle:"Trinkgeld geben",tipSub:"Optional — via PayPal",skipTip:"Überspringen",sendBtn:"🎵 Senden",writeLbl:"Schreiben",shareLbl:"Erlebnis teilen",successTitle:"Danke! Anfrage gesendet",successSub:"Der DJ sieht es jetzt",anotherBtn:"Noch eine senden",nfTitle:"Event nicht gefunden",nfSub:"Code prüfen",clTitle:"Anfragen geschlossen",clSub:"Der DJ nimmt für dieses Event keine Anfragen mehr an"},
+  es:{igFollow:"Sígueme en Instagram",requestTitle:"Pedir una canción",songLbl:"Título",artistLbl:"Artista",nameLbl:"Tu nombre (opcional)",tipTitle:"Dejar propina",tipSub:"Opcional — via PayPal",skipTip:"Omitir",sendBtn:"🎵 Enviar",writeLbl:"Escribir",shareLbl:"Comparte tu experiencia",successTitle:"¡Gracias! Solicitud enviada",successSub:"El DJ la verá ahora",anotherBtn:"Enviar otra",nfTitle:"Evento no encontrado",nfSub:"Comprueba el código",clTitle:"Solicitudes cerradas",clSub:"El DJ ya no acepta solicitudes para este evento"},
+  pt:{igFollow:"Segue-me no Instagram",requestTitle:"Pedir uma música",songLbl:"Título",artistLbl:"Artista",nameLbl:"O teu nome (opcional)",tipTitle:"Deixar gorjeta",tipSub:"Opcional — via PayPal",skipTip:"Saltar",sendBtn:"🎵 Enviar pedido",writeLbl:"Escrever",shareLbl:"Partilha a tua experiência",successTitle:"Obrigado! Pedido enviado",successSub:"O DJ vai ver agora",anotherBtn:"Enviar outro",nfTitle:"Evento não encontrado",nfSub:"Verifica o código",clTitle:"Pedidos fechados",clSub:"O DJ já não aceita pedidos para este evento"},
 };
 
 // Testi degli ospiti e dei risultati di ricerca: sempre escapati; link e immagini solo https
@@ -340,6 +343,7 @@ function applyGuestLang(l){
   s('nf-sub',t.nfSub);
   s('cl-title',t.clTitle);
   s('cl-sub',t.clSub);
+  s('s-ig-lbl',t.igFollow);
 }
 
 // ── Chiusura delle richieste ──
@@ -580,6 +584,7 @@ async function sendRequest(){
     $('loading').style.display='none';
     $('main').style.display='none';
     $('success').style.display='flex';
+    showIgFollow();
   }catch(e){
     toast('Error: '+e.message);
     if(btn){btn.textContent=GUEST_T[currentLang||'en']?.sendBtn||'Send request';btn.disabled=false;}
@@ -659,6 +664,19 @@ function buildShareBtns(djData){
 
 function buildSocialBtns(djData){buildDjCard(djData);}
 
+// Pulsante facoltativo "Seguimi su Instagram" nella schermata di ringraziamento
+function igHandleOf(val){
+  if(!val) return '';
+  try{ const u=new URL(String(val).startsWith('http')?val:'https://instagram.com/'+String(val).replace(/^@/,'')); return (u.pathname.split('/').filter(Boolean)[0]||'').replace(/^@/,''); }
+  catch(e){ return String(val).replace('@','').split(/[?&#\s/]/)[0]; }
+}
+function showIgFollow(){
+  const h=igHandleOf(window._djData&&window._djData.instagram);
+  const a=$('s-ig'),hd=$('s-ig-handle');if(!a)return;
+  if(!/^[\w.]{1,30}$/.test(h)){a.style.display='none';hd.style.display='none';return;}
+  a.href='https://instagram.com/'+encodeURIComponent(h);a.style.display='inline-flex';
+  hd.textContent='@'+h;hd.style.display='block';
+}
 async function boot(){
   const params=new URLSearchParams(location.search);
   // QR dello schermo karaoke: &k=1 cambia i testi, &lang=xx sceglie la lingua (e la ricorda)

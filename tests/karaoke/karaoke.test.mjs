@@ -56,8 +56,10 @@ const FAKE_FIREBASE = `
     initializeApp(){},
     auth(){ return { onAuthStateChanged(cb){ setTimeout(()=>cb({ uid:'dj1' }),0); }, signInWithEmailAndPassword: async()=>{} }; },
     firestore(){ return { collection(name){ return {
-      where(){ return { get: async()=>({ docs: Object.keys(db.events).map((id)=>({ id, data:()=>{ const {requests, ...e} = db.events[id]; return e; } })) }) }; },
-      doc(evId){ return { collection(){ return {
+      where(){ const q = { limit(){ return q; }, where(){ return q; }, get: async()=>({ empty:false, docs: Object.keys(db.events).map((id)=>({ id, data:()=>{ const {requests, ...e} = db.events[id]; return e; } })) }) }; return q; },
+      doc(evId){ if (name === 'djs') return { get: async()=>({ data:()=>({ djName:'DjSeanMartins', instagram:'https://www.instagram.com/djseanmartins/' }) }) };
+        return { onSnapshot(cb){ const { requests, ...e } = db.events[evId] || {}; setTimeout(()=>cb({ exists:true, id:evId, data:()=>e }),0); return ()=>{}; }, collection(){ return {
+        add: async(data)=>{ const id='g'+Date.now(); db.events[evId].requests[id]=data; window.__added=(window.__added||[]).concat([data]); setTimeout(notify,0); return { id }; },
         onSnapshot(cb){ const l={ev:evId,cb}; listeners.push(l); setTimeout(()=>cb(reqSnap(evId)),0); return ()=>{}; },
         doc(rid){ return { update: async(data)=>{ window.__updates.push({rid,data}); Object.assign(db.events[evId].requests[rid], data); setTimeout(notify,0); } }; },
       }; } }; },
@@ -193,9 +195,21 @@ await g.goto(base + '/guest.html?e=KAR123&k=1&lang=it');
 await g.waitForTimeout(300);
 ok('ospiti: titolo karaoke in italiano', (await g.textContent('#g-request-title')).includes('karaoke'), await g.textContent('#g-request-title'));
 ok('ospiti: etichetta nome o gruppo', (await g.textContent('#g-name-lbl')) === 'Il tuo nome o gruppo');
+await g.click('#src-manual').catch(()=>{});
+await g.fill('#songTitle', 'Volare').catch(()=>{});
+await g.fill('#songArtist', 'Modugno').catch(()=>{});
+await g.fill('#guestName', 'Tavolo 4').catch(()=>{});
+await g.evaluate(() => sendRequest());
+await g.waitForTimeout(400);
+const added = await g.evaluate(() => window.__added || []);
+ok('ospiti: dal QR karaoke la richiesta ha kind karaoke', added.length === 1 && added[0].kind === 'karaoke', JSON.stringify(added));
+ok('ospiti: grazie + Seguimi su Instagram', (await g.textContent('#s-title')).startsWith('Grazie') && (await g.getAttribute('#s-ig', 'href')) === 'https://instagram.com/djseanmartins' && await g.isVisible('#s-ig'));
+ok('ospiti: nome evento in evidenza', (await g.textContent('#g-event-name')) === 'Festa');
+if (process.env.SHOT) { await g.setViewportSize({ width: 390, height: 844 }); await g.screenshot({ path: process.env.SHOT + '/ospite-grazie.png' }); }
 await g.goto(base + '/guest.html?e=KAR123');
 await g.waitForTimeout(200);
 ok('ospiti: senza k=1 testi normali (lingua ricordata)', (await g.textContent('#g-request-title')) === 'Richiedi un brano');
+if (process.env.SHOT) { await g.setViewportSize({ width: 390, height: 844 }); await g.waitForTimeout(300); await g.screenshot({ path: process.env.SHOT + '/ospite-testata.png' }); }
 
 await browser.close();
 server.close();
