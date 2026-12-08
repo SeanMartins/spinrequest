@@ -159,7 +159,7 @@ const qr = await screen.$eval('#qr-idle', (e) => e.dataset.qr);
 ok('schermo: QR punta alla pagina ospiti karaoke', qr.endsWith('/guest.html?e=KAR123&k=1'), qr);
 ok('schermo: prossimo cantante = Giulia', (await screen.textContent('#next-who')) === 'Giulia');
 ok('schermo: mostra la posizione nella coda (1/2)', (await screen.textContent('#next-lbl')).includes('1/2'));
-await screen.waitForFunction(() => document.getElementById('next-who').textContent === 'Gruppo Ufficio', null, { timeout: 7000 });
+await screen.waitForFunction(() => document.getElementById('next-who').textContent === 'Gruppo Ufficio', null, { timeout: 12000 });
 ok('schermo: a schermo fermo le richieste in coda si alternano', (await screen.textContent('#next-lbl')).includes('2/2'));
 
 // Clic su Giulia: il primo video è bloccato → passa al secondo da solo

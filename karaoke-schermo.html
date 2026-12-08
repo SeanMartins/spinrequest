@@ -230,7 +230,7 @@ function showNext(n, list) {
   $('next').classList.toggle('on', queue.length > 0);
   clearInterval(qTimer);
   drawQueueItem();
-  if (queue.length > 1) qTimer = setInterval(() => { qIdx = (qIdx + 1) % queue.length; drawQueueItem(true); }, 5000);
+  if (queue.length > 1) qTimer = setInterval(() => { qIdx = (qIdx + 1) % queue.length; drawQueueItem(true); }, 10000);
 }
 function drawQueueItem(anim) {
   const n = queue[qIdx]; if (!n) return;
