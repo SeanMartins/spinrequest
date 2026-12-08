@@ -6,7 +6,8 @@
 // la regia salva il risultato sulla richiesta, così lo stesso brano non viene cercato due volte.
 export const config = { runtime: 'edge' };
 
-const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400' };
+// s-maxage: la rete di Vercel tiene la risposta 7 giorni, così la stessa ricerca non consuma quota YouTube
+const JSON_HEADERS = { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400' };
 
 // Canali karaoke affidabili (testo a schermo, base fedele): spingono in alto il risultato.
 const GOOD_CHANNELS = [

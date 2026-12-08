@@ -236,6 +236,14 @@ await regia.fill('#manual-url', 'https://www.youtube.com/watch?v=MANUALLINK1&t=3
 await regia.click('#manual-go');
 await screen.waitForFunction(() => window.__yt.loaded.includes('MANUALLINK1'), null, { timeout: 3000 });
 ok('regia: link YouTube incollato a mano', true);
+const memHello = await regia.evaluate(() => window.__store['karaokeCache/hello__adele']);
+ok('memoria canzoni: la ricerca di Hello viene salvata', memHello && memHello.cands.length >= 1, JSON.stringify(memHello));
+await regia.waitForFunction(() => { const m = window.__store['karaokeCache/wonderwall__oasis']; return m && m.ytId === 'MANUALLINK1'; }, null, { timeout: 3000 }).catch(() => {});
+const memW = await regia.evaluate(() => window.__store['karaokeCache/wonderwall__oasis']);
+ok('memoria canzoni: il link scelto dal DJ diventa la versione preferita', memW && memW.ytId === 'MANUALLINK1' && memW.preferred === true, JSON.stringify(memW));
+{ const calls = apiCalls.length;
+  const r = await regia.evaluate(async () => { return await findKaraoke({ title: 'Hello', artist: 'Adele' }); });
+  ok('memoria canzoni: la seconda volta niente ricerca su YouTube', r.cached === true && apiCalls.length === calls, JSON.stringify({ cached: r.cached, calls: apiCalls.length - calls })); }
 
 // ── Telecomando via Firebase ──
 // 1) il PC con lo schermo (regia) pubblica lo stato ed esegue i comandi arrivati

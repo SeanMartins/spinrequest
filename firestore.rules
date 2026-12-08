@@ -20,6 +20,10 @@ service cloud.firestore {
       let devPath = /databases/$(database)/documents/karaokeDevices/$(request.auth.uid);
       return exists(devPath) && karaokeDeviceOk(get(devPath).data, eventId);
     }
+    function karaokeDeviceValid() {
+      let devPath = /databases/$(database)/documents/karaokeDevices/$(request.auth.uid);
+      return exists(devPath) && request.time < get(devPath).data.expiresAt;
+    }
     function karaokeDeviceOk(d, eventId) {
       return d.eventId == eventId && request.time < d.expiresAt
         && exists(/databases/$(database)/documents/karaokeSessions/$(d.token));
@@ -52,6 +56,18 @@ service cloud.firestore {
       allow read, write: if request.auth != null
         && (get(/databases/$(database)/documents/events/$(eventId)).data.djUid == request.auth.uid || karaokeDevice(eventId))
         && (request.method == 'get' || request.method == 'list' || request.resource.data.keys().hasOnly(['hub', 'cmd']));
+    }
+
+    // Memoria delle canzoni karaoke: chi ha fatto l'accesso legge; scrivono solo i DJ (con profilo) e i PC
+    // aperti con un link karaoke valido. Solo i campi previsti, video YouTube di 11 caratteri. (2026-12-08)
+    match /karaokeCache/{key} {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null
+        && (exists(/databases/$(database)/documents/djs/$(request.auth.uid)) || karaokeDeviceValid())
+        && key.size() <= 160
+        && request.resource.data.keys().hasOnly(['title', 'artist', 'ytId', 'ytTitle', 'cands', 'preferred', 'updatedAt'])
+        && request.resource.data.ytId is string && request.resource.data.ytId.size() == 11
+        && request.resource.data.cands is list && request.resource.data.cands.size() <= 6;
     }
 
     match /djs/{userId} {

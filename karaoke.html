@@ -682,18 +682,46 @@ async function setPlayed(r, played) {
 }
 
 // ── Ricerca della versione karaoke ──
+// ── Memoria delle canzoni (karaokeCache/{titolo|artista}) ──
+// Una canzone trovata una volta non si cerca più su YouTube; la versione scelta dal DJ diventa la preferita.
+function songKey(title, artist) {
+  const n = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\(.*?\)|\[.*?\]/g, ' ').replace(/feat\..*$/, ' ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return (n(title) + '__' + n(artist)).slice(0, 150) || 'senza-titolo';
+}
+async function cacheGet(r) {
+  try { const d = await DB.collection('karaokeCache').doc(songKey(r.title, r.artist)).get(); return d.exists ? d.data() : null; }
+  catch (e) { return null; }
+}
+async function cachePut(r, cands, chosen) {
+  const list = (cands || []).filter((c) => c && /^[\w-]{11}$/.test(c.id)).slice(0, 6)
+    .map((c) => ({ id: c.id, title: String(c.title || '').slice(0, 160), channel: String(c.channel || '').slice(0, 80) }));
+  if (chosen) { const k = list.findIndex((c) => c.id === chosen.id); if (k >= 0) list.splice(k, 1); list.unshift({ id: chosen.id, title: String(chosen.title || '').slice(0, 160), channel: String(chosen.channel || '').slice(0, 80) }); }
+  if (!list.length) return;
+  try {
+    await DB.collection('karaokeCache').doc(songKey(r.title, r.artist)).set({
+      title: String(r.title || '').slice(0, 200), artist: String(r.artist || '').slice(0, 200),
+      ytId: list[0].id, ytTitle: list[0].title, cands: list, preferred: !!chosen, updatedAt: new Date().toISOString(),
+    });
+  } catch (e) { console.warn('memoria canzoni non aggiornata', e); }
+}
 async function findKaraoke(r) {
+  const hit = await cacheGet(r);
+  if (hit && hit.ytId) return { results: hit.cands && hit.cands.length ? hit.cands : [{ id: hit.ytId, title: hit.ytTitle || '', channel: '' }], error: '', cached: true };
   if (apiDisabled) return { results: [], error: apiDisabled };
   try {
     const res = await fetch(`/api/karaoke?title=${encodeURIComponent(r.title || '')}&artist=${encodeURIComponent(r.artist || '')}`);
     const data = await res.json().catch(() => ({}));
     if (data.error === 'no-key' || data.error === 'quotaExceeded') apiDisabled = data.error;
-    return { results: data.results || [], error: data.error || (res.ok ? '' : 'http-' + res.status) };
+    const results = data.results || [];
+    if (results.length) cachePut(r, results, null);
+    return { results, error: data.error || (res.ok ? '' : 'http-' + res.status) };
   } catch (e) { return { results: [], error: 'network' }; }
 }
-async function saveMatch(r, cand) {
+async function saveMatch(r, cand, userChoice) {
   try { await DB.collection('events').doc(event.id).collection('requests').doc(r.id).update({ ytId: cand.id, ytTitle: String(cand.title || '').slice(0, 200) }); }
   catch (e) { console.warn('ytId non salvato', e); }
+  if (userChoice) cachePut(r, (now && now.rid === r.id ? now.cands : []), cand);
 }
 // Prepara in anticipo le prossime due richieste, così il clic fa partire subito il video.
 async function prefetch() {
@@ -809,7 +837,7 @@ function exec(cmd) {
     case 'vol': $('vol').value = cmd.v; $('vol-v').textContent = cmd.v; sendScreen({ t: 'vol', v: +cmd.v }); break;
     case 'done': markDone(); break;
     case 'next': { const skip = now && now.rid; if (now) markDone(); playNext(skip); break; }
-    case 'cand': if (now && now.cands[cmd.i]) { startCandidate(cmd.i); const r = requests.find((x) => x.id === now.rid); if (r) saveMatch(r, now.cands[cmd.i]); } break;
+    case 'cand': if (now && now.cands[cmd.i]) { startCandidate(cmd.i); const r = requests.find((x) => x.id === now.rid); if (r) saveMatch(r, now.cands[cmd.i], true); } break;
     case 'manual': manualLink(cmd.id); break;
   }
   setTimeout(() => publishHub(true), 300);
@@ -876,7 +904,7 @@ function manualLink(id) {
   const c = { id, title: 'Link incollato', channel: '' };
   now.cands = [c, ...now.cands.filter((x) => x.id !== id)];
   startCandidate(0);
-  const r = requests.find((x) => x.id === now.rid); if (r) saveMatch(r, c);
+  const r = requests.find((x) => x.id === now.rid); if (r) saveMatch(r, c, true);
 }
 $('manual-url').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('manual-go').click(); });
 $('open-scr').addEventListener('click', openScreen);

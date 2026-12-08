@@ -176,6 +176,16 @@ await t(T2, 'DJ B comanda una serata di DJ A', 'deny', () => setDoc(doc(djB, 'ka
 await t(T2, 'ospite senza accesso legge lo stato', 'deny', () => getDoc(doc(guest, 'karaokeControl/evA_open')));
 await t(T2, 'campo non previsto', 'deny', () => setDoc(doc(djA, 'karaokeControl/evA_open'), { altro: 1 }, { merge: true }));
 
+// ── Memoria delle canzoni ──
+const MC = 'Memoria canzoni karaoke';
+const cacheDoc = { title: 'Volare', artist: 'Modugno', ytId: 'abcdefghijk', ytTitle: 'Volare karaoke', cands: [{ id: 'abcdefghijk', title: 'Volare karaoke', channel: 'X' }], preferred: false, updatedAt: now };
+await t(MC, 'DJ A salva una canzone in memoria', 'ok', () => setDoc(doc(djA, 'karaokeCache/volare__modugno'), cacheDoc));
+await t(MC, 'DJ B legge la memoria', 'ok', () => getDoc(doc(djB, 'karaokeCache/volare__modugno')));
+await t(MC, 'ospite senza accesso legge la memoria', 'deny', () => getDoc(doc(guest, 'karaokeCache/volare__modugno')));
+await t(MC, 'utente anonimo senza link scrive la memoria', 'deny', () => setDoc(doc(pc2, 'karaokeCache/x__y'), cacheDoc));
+await t(MC, 'video YouTube non valido', 'deny', () => setDoc(doc(djA, 'karaokeCache/volare__modugno'), { ...cacheDoc, ytId: 'corto' }));
+await t(MC, 'campo non previsto', 'deny', () => setDoc(doc(djA, 'karaokeCache/volare__modugno'), { ...cacheDoc, altro: 1 }));
+
 const fails = results.filter((r) => !r.pass);
 let group = '';
 for (const r of results) {
