@@ -25,7 +25,7 @@ button{cursor:pointer}
 .hidden{display:none!important}
 
 /* Accesso */
-#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 24px calc(env(safe-area-inset-bottom,0px) + 24px)}
 .login-card{width:100%;max-width:360px;background:var(--bg1);border:1px solid var(--b);border-radius:16px;padding:28px}
 .login-card h1{font-size:20px;margin-bottom:4px}
 .login-card p{color:var(--tx2);font-size:13px;margin-bottom:20px}
@@ -45,7 +45,7 @@ a.btn{color:var(--tx);text-decoration:none}
 
 /* Regia */
 #app{height:100%;display:grid;grid-template-rows:auto 1fr}
-header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--b);background:var(--bg1)}
+header{display:flex;align-items:center;gap:12px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;border-bottom:1px solid var(--b);background:var(--bg1)}
 .brand{font-weight:800;letter-spacing:.02em}
 .brand b{background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .sel{padding:8px 10px;border-radius:var(--r);border:1px solid var(--b2);background:var(--bg2);max-width:320px}
@@ -127,7 +127,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   #ev-sel{width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
   main>section,#side>.panel{width:100%}
   .panel,.col-head,.req{padding-left:16px;padding-right:16px}
-  header{flex-wrap:wrap;gap:8px;padding:10px 12px;position:sticky;top:0;z-index:20}
+  header{flex-wrap:wrap;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 12px) 10px calc(env(safe-area-inset-left,0px) + 12px);position:sticky;top:0;z-index:20}
   header .brand{font-size:15px}
   header .spacer{display:none}
   #ev-sel,#link-pill{order:5;flex:1 1 100%;max-width:none}
@@ -151,7 +151,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .grid2{grid-template-columns:1fr}
   .alt{grid-template-columns:64px 1fr auto}.alt .thumb{width:64px}
   #toast{bottom:16px;max-width:92vw;white-space:normal;text-align:center}
-  #copy-fix{position:static!important;text-align:center;padding:14px 0 22px}
+  #copy-fix{position:static!important;text-align:center;padding:14px 0 calc(env(safe-area-inset-bottom,0px) + 22px)}
 }
 @media (max-width:420px){
   header .brand b+*{display:none}
