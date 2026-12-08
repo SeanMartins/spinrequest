@@ -73,6 +73,12 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
 .search-results-list::-webkit-scrollbar{display:none}
 .selected-song{background:var(--acb);border:1px solid var(--ac);border-radius:var(--rs);padding:10px 12px;display:flex;align-items:center;gap:10px}
 .search-spinner{width:20px;height:20px;border:2px solid var(--b2);border-top-color:var(--ac);border-radius:50%;animation:spin .7s linear infinite;margin:12px auto;display:none}
+.req-card{border:1px solid rgba(168,85,247,.35);background:linear-gradient(180deg,rgba(168,85,247,.10),rgba(14,14,42,.95) 45%);box-shadow:0 10px 40px rgba(79,142,247,.12)}
+.send-box{position:relative}
+.send-box input{padding-right:62px;height:52px;font-size:15px}
+.send-in{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:44px;height:42px;border-radius:12px;border:0;background:var(--grad);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(168,85,247,.35)}
+.send-in:disabled{opacity:.5}
+.send-in.ready{animation:pulse-ring 1.6s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -112,25 +118,108 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
   <!-- Main guest UI -->
   <div id="main" style="display:none;padding:20px 16px;padding-bottom:calc(var(--sb)+24px)">
 
-    <!-- DJ Business Card -->
-    <div id="dj-card" style="margin-bottom:20px">
-      <div style="text-align:center;margin-bottom:12px">
-        <div style="position:relative;width:80px;height:80px;margin:0 auto 10px">
-        <div style="position:absolute;inset:-2px;border-radius:50%;background:var(--grad);z-index:0"></div>
-        <div id="dj-avatar-g" style="width:76px;height:76px;background:var(--bg1);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;overflow:hidden;position:relative;z-index:1;margin:2px">DJ</div>
+    <!-- Testata compatta: chi suona e quale serata -->
+    <div id="g-hero" style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <div style="position:relative;width:58px;height:58px;flex-shrink:0">
+          <div style="position:absolute;inset:-2px;border-radius:50%;background:var(--grad);z-index:0"></div>
+          <div id="dj-avatar-g" style="width:54px;height:54px;background:var(--bg1);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700;overflow:hidden;position:relative;z-index:1;margin:2px">DJ</div>
+        </div>
+        <div style="min-width:0;flex:1">
+        <div style="font-size:12px;color:var(--tx2);font-weight:600;letter-spacing:.02em" id="g-dj-name">DJ Name</div>
+        <div style="display:inline-block;margin-top:4px;padding:5px 14px;border-radius:99px;border:1px solid rgba(168,85,247,.45);background:rgba(168,85,247,.12);font-size:19px;font-weight:700;letter-spacing:.01em;color:var(--tx);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="g-event-name">Event</div>
       </div>
-        <div style="font-size:22px;font-weight:700" id="g-dj-name">DJ Name</div>
-        <div style="display:inline-block;margin-top:10px;padding:6px 16px;border-radius:99px;border:1px solid rgba(168,85,247,.45);background:rgba(168,85,247,.12);font-size:17px;font-weight:700;letter-spacing:.01em;color:var(--tx);max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="g-event-name">Event</div>
-        <div id="g-dj-bio" style="font-size:12px;color:var(--tx3);margin-top:6px;padding:0 20px;line-height:1.5;display:none"></div>
+    </div>
+
+    <!-- Song request form -->
+    <div class="card req-card" style="margin-bottom:14px">
+      <div style="font-size:20px;font-weight:800;margin-bottom:14px;letter-spacing:-.01em" id="g-request-title">Request a song</div>
+      <div class="ig" style="margin-bottom:12px">
+        <label id="g-name-lbl">Your name (optional)</label>
+        <input type="text" id="guestName" placeholder="Sara" autocomplete="name">
       </div>
-      <!-- Contatti -->
-      <div id="dj-contacts" style="display:none;background:var(--bg1);border:1px solid var(--b);border-radius:var(--r);padding:4px 12px;margin-bottom:10px">
-        <a id="c-phone" href="#" style="display:none" class="contact-row"><span style="font-size:18px">📱</span><div><div style="font-size:13px;font-weight:500" id="c-phone-val"></div><div style="font-size:10px;color:var(--tx3)">Phone</div></div></a>
-        <a id="c-email" href="#" style="display:none" class="contact-row"><span style="font-size:18px">📧</span><div><div style="font-size:13px;font-weight:500" id="c-email-val"></div><div style="font-size:10px;color:var(--tx3)">Email</div></div></a>
-        <a id="c-web" href="#" target="_blank" style="display:none" class="contact-row"><span style="font-size:18px">🌐</span><div><div style="font-size:13px;font-weight:500" id="c-web-val"></div><div style="font-size:10px;color:var(--tx3)">Website</div></div></a>
+
+      <!-- Source selector -->
+      <div class="src-tabs" id="src-tabs">
+        <div class="src-tab on" onclick="setSrc('spotify')" id="src-spotify">
+          <div class="src-tab-icon">🎵</div>
+          <div class="src-tab-label">Spotify</div>
+        </div>
+        <div class="src-tab" onclick="setSrc('amazon')" id="src-amazon">
+          <div class="src-tab-icon">🎶</div>
+          <div class="src-tab-label">Amazon</div>
+        </div>
+        <div class="src-tab" onclick="setSrc('youtube')" id="src-youtube">
+          <div class="src-tab-icon">▶️</div>
+          <div class="src-tab-label">YouTube</div>
+        </div>
+        <div class="src-tab" onclick="setSrc('manual')" id="src-manual">
+          <div class="src-tab-icon">✏️</div>
+          <div class="src-tab-label" id="g-write-lbl">Write</div>
+        </div>
       </div>
-      <!-- Social + Salva -->
-      <div id="social-btns" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:4px"></div>
+
+      <!-- Search / input area -->
+      <div id="search-area">
+        <!-- Search bar -->
+        <div class="send-box" style="margin-bottom:6px">
+          <input type="text" id="searchInput" placeholder="Search song or artist..." autocomplete="off" enterkeyhint="send"
+            oninput="onSearchInput(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();sendRequest();}">
+          <div id="search-clear" onclick="clearSearch()" style="position:absolute;right:60px;top:50%;transform:translateY(-50%);color:var(--tx3);cursor:pointer;display:none;font-size:18px">✕</div>
+          <button type="button" class="send-in" onclick="sendRequest()" id="g-send-btn" aria-label="Send request">➤</button>
+        </div>
+        <div class="search-spinner" id="search-spinner"></div>
+        <!-- Results -->
+        <div class="search-results-list" id="search-results"></div>
+      </div>
+
+      <!-- Manual input (visible when src=manual or no results) -->
+      <div id="manual-area" style="display:none">
+        <div class="ig">
+          <label id="g-song-lbl">Song title</label>
+          <div class="send-box">
+            <input type="text" id="songTitle" placeholder="Es: Blinding Lights" enterkeyhint="send" onkeydown="if(event.key==='Enter'){event.preventDefault();sendRequest();}">
+            <button type="button" class="send-in" onclick="sendRequest()" id="g-send-btn2" aria-label="Send request">➤</button>
+          </div>
+        </div>
+        <div class="ig" style="margin-bottom:0">
+          <label id="g-artist-lbl">Artist</label>
+          <input type="text" id="songArtist" placeholder="Es: The Weeknd" enterkeyhint="send" onkeydown="if(event.key==='Enter'){event.preventDefault();sendRequest();}">
+        </div>
+      </div>
+
+      <!-- Selected song preview -->
+      <div id="selected-song" style="display:none;margin-top:8px">
+        <div class="selected-song">
+          <img id="sel-thumb" src="" width="44" height="44" style="border-radius:6px;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:600" id="sel-title">—</div>
+            <div style="font-size:11px;color:var(--tx2)" id="sel-artist">—</div>
+          </div>
+          <div onclick="clearSelection()" style="color:var(--tx3);cursor:pointer;font-size:18px;flex-shrink:0">✕</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tip PayPal -->
+    <div id="tip-section" style="display:none;background:rgba(0,48,135,.2);border:1px solid rgba(0,144,222,.2);border-radius:var(--r);padding:14px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <span style="font-size:22px">💸</span>
+        <div>
+          <div style="font-size:13px;font-weight:600" id="g-tip-title">Leave a tip for the DJ</div>
+          <div style="font-size:11px;color:var(--tx2)" id="g-tip-sub">Optional — opens PayPal</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">
+        <div onclick="openTip(1)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€1</div>
+        <div onclick="openTip(2)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€2</div>
+        <div onclick="openTip(5)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€5</div>
+        <div onclick="openTip(10)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€10</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <input type="number" id="customTip" placeholder="Custom €" min="1" step="1" style="flex:1">
+        <button onclick="openTipCustom()" style="background:#003087;border:none;color:#fff;padding:10px 14px;border-radius:var(--rs);cursor:pointer;font-size:13px;font-weight:600;flex-shrink:0">💳 Pay</button>
+      </div>
+      <div style="font-size:10px;color:var(--tx3);text-align:center;margin-top:6px">Tip is independent from the song request</div>
     </div>
 
     <!-- Playlist banner (shown if event has collab playlist) -->
@@ -165,103 +254,20 @@ label{font-size:12px;color:var(--tx2);display:block;margin-bottom:6px;text-trans
       </div>
     </div>
 
-    <!-- Song request form -->
-    <div class="card" style="margin-bottom:14px">
-      <div style="font-size:14px;font-weight:600;margin-bottom:12px" id="g-request-title">Request a song</div>
-
-      <!-- Source selector -->
-      <div class="src-tabs" id="src-tabs">
-        <div class="src-tab on" onclick="setSrc('spotify')" id="src-spotify">
-          <div class="src-tab-icon">🎵</div>
-          <div class="src-tab-label">Spotify</div>
-        </div>
-        <div class="src-tab" onclick="setSrc('amazon')" id="src-amazon">
-          <div class="src-tab-icon">🎶</div>
-          <div class="src-tab-label">Amazon</div>
-        </div>
-        <div class="src-tab" onclick="setSrc('youtube')" id="src-youtube">
-          <div class="src-tab-icon">▶️</div>
-          <div class="src-tab-label">YouTube</div>
-        </div>
-        <div class="src-tab" onclick="setSrc('manual')" id="src-manual">
-          <div class="src-tab-icon">✏️</div>
-          <div class="src-tab-label" id="g-write-lbl">Write</div>
-        </div>
+    <!-- Il DJ: contatti e social (in fondo, la funzione principale è la richiesta) -->
+    <div id="dj-card" class="card" style="margin-bottom:14px;text-align:left">
+      <div style="font-size:11px;color:var(--tx3);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:6px" id="g-dj-info-lbl">About the DJ</div>
+        <div id="g-dj-bio" style="font-size:12px;color:var(--tx3);margin:0 0 10px;padding:0;line-height:1.5;display:none"></div>
+      <!-- Contatti -->
+      <div id="dj-contacts" style="display:none;background:var(--bg1);border:1px solid var(--b);border-radius:var(--r);padding:4px 12px;margin-bottom:10px">
+        <a id="c-phone" href="#" style="display:none" class="contact-row"><span style="font-size:18px">📱</span><div><div style="font-size:13px;font-weight:500" id="c-phone-val"></div><div style="font-size:10px;color:var(--tx3)">Phone</div></div></a>
+        <a id="c-email" href="#" style="display:none" class="contact-row"><span style="font-size:18px">📧</span><div><div style="font-size:13px;font-weight:500" id="c-email-val"></div><div style="font-size:10px;color:var(--tx3)">Email</div></div></a>
+        <a id="c-web" href="#" target="_blank" style="display:none" class="contact-row"><span style="font-size:18px">🌐</span><div><div style="font-size:13px;font-weight:500" id="c-web-val"></div><div style="font-size:10px;color:var(--tx3)">Website</div></div></a>
       </div>
-
-      <!-- Search / input area -->
-      <div id="search-area">
-        <!-- Search bar -->
-        <div style="position:relative;margin-bottom:6px">
-          <input type="text" id="searchInput" placeholder="Search song or artist..." autocomplete="off"
-            oninput="onSearchInput(this.value)"
-            style="padding-right:40px">
-          <div id="search-clear" onclick="clearSearch()" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--tx3);cursor:pointer;display:none;font-size:18px">✕</div>
-        </div>
-        <div class="search-spinner" id="search-spinner"></div>
-        <!-- Results -->
-        <div class="search-results-list" id="search-results"></div>
-      </div>
-
-      <!-- Manual input (visible when src=manual or no results) -->
-      <div id="manual-area" style="display:none">
-        <div class="ig">
-          <label id="g-song-lbl">Song title</label>
-          <input type="text" id="songTitle" placeholder="Es: Blinding Lights">
-        </div>
-        <div class="ig" style="margin-bottom:0">
-          <label id="g-artist-lbl">Artist</label>
-          <input type="text" id="songArtist" placeholder="Es: The Weeknd">
-        </div>
-      </div>
-
-      <!-- Selected song preview -->
-      <div id="selected-song" style="display:none;margin-top:8px">
-        <div class="selected-song">
-          <img id="sel-thumb" src="" width="44" height="44" style="border-radius:6px;object-fit:cover;flex-shrink:0" onerror="this.style.display='none'">
-          <div style="flex:1;min-width:0">
-            <div style="font-size:13px;font-weight:600" id="sel-title">—</div>
-            <div style="font-size:11px;color:var(--tx2)" id="sel-artist">—</div>
-          </div>
-          <div onclick="clearSelection()" style="color:var(--tx3);cursor:pointer;font-size:18px;flex-shrink:0">✕</div>
-        </div>
-      </div>
+      <!-- Social + Salva -->
+      <div id="social-btns" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:4px"></div>
     </div>
 
-    <!-- Your name -->
-    <div class="card" style="margin-bottom:14px">
-      <div class="ig" style="margin-bottom:0">
-        <label id="g-name-lbl">Your name (optional)</label>
-        <input type="text" id="guestName" placeholder="Sara">
-      </div>
-    </div>
-
-    <!-- Tip PayPal -->
-    <div id="tip-section" style="display:none;background:rgba(0,48,135,.2);border:1px solid rgba(0,144,222,.2);border-radius:var(--r);padding:14px;margin-bottom:14px">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
-        <span style="font-size:22px">💸</span>
-        <div>
-          <div style="font-size:13px;font-weight:600" id="g-tip-title">Leave a tip for the DJ</div>
-          <div style="font-size:11px;color:var(--tx2)" id="g-tip-sub">Optional — opens PayPal</div>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:8px">
-        <div onclick="openTip(1)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€1</div>
-        <div onclick="openTip(2)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€2</div>
-        <div onclick="openTip(5)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€5</div>
-        <div onclick="openTip(10)" class="tip-btn" style="padding:10px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--b);text-align:center;cursor:pointer;font-size:14px;font-weight:600">€10</div>
-      </div>
-      <div style="display:flex;gap:6px">
-        <input type="number" id="customTip" placeholder="Custom €" min="1" step="1" style="flex:1">
-        <button onclick="openTipCustom()" style="background:#003087;border:none;color:#fff;padding:10px 14px;border-radius:var(--rs);cursor:pointer;font-size:13px;font-weight:600;flex-shrink:0">💳 Pay</button>
-      </div>
-      <div style="font-size:10px;color:var(--tx3);text-align:center;margin-top:6px">Tip is independent from the song request</div>
-    </div>
-
-    <!-- Send button -->
-    <button class="btn btn-primary" onclick="sendRequest()" id="g-send-btn" style="margin-bottom:12px;font-size:16px;padding:15px;border-radius:14px;font-weight:700;letter-spacing:.3px">
-      🎵 Send request
-    </button>
 
     <!-- Share experience -->
     <div style="text-align:center;margin-top:8px">
@@ -302,12 +308,12 @@ function toast(msg,dur=2500){const el=$('toast');el.textContent=msg;el.classList
 
 // ── LANG ──
 const GUEST_T={
-  en:{igFollow:"Follow me on Instagram",requestTitle:"Request a song",songLbl:"Song title",artistLbl:"Artist",nameLbl:"Your name (optional)",tipTitle:"Leave a tip",tipSub:"Optional — via PayPal",skipTip:"Skip",sendBtn:"🎵 Send request",writeLbl:"Write",shareLbl:"Share your experience",successTitle:"Thank you! Request sent",successSub:"The DJ will see it now",anotherBtn:"Send another",nfTitle:"Event not found",nfSub:"Check the code and try again",clTitle:"Requests closed",clSub:"The DJ is no longer taking requests for this event"},
-  it:{igFollow:"Seguimi su Instagram",requestTitle:"Richiedi un brano",songLbl:"Titolo canzone",artistLbl:"Artista",nameLbl:"Il tuo nome (opzionale)",tipTitle:"Lascia un contributo",tipSub:"Facoltativo — via PayPal",skipTip:"Salta",sendBtn:"🎵 Invia richiesta",writeLbl:"Scrivi",shareLbl:"Condividi la tua serata",successTitle:"Grazie! Richiesta inviata",successSub:"Il DJ la vedrà subito",anotherBtn:"Invia un'altra",nfTitle:"Evento non trovato",nfSub:"Controlla il codice e riprova",clTitle:"Richieste chiuse",clSub:"Il DJ non accetta più richieste per questo evento"},
-  fr:{igFollow:"Suis-moi sur Instagram",requestTitle:"Demander une chanson",songLbl:"Titre",artistLbl:"Artiste",nameLbl:"Votre nom (optionnel)",tipTitle:"Laisser un pourboire",tipSub:"Optionnel — via PayPal",skipTip:"Passer",sendBtn:"🎵 Envoyer",writeLbl:"Écrire",shareLbl:"Partagez votre soirée",successTitle:"Merci ! Demande envoyée",successSub:"Le DJ va la voir",anotherBtn:"Envoyer une autre",nfTitle:"Événement introuvable",nfSub:"Vérifiez le code",clTitle:"Demandes fermées",clSub:"Le DJ n'accepte plus de demandes pour cet événement"},
-  de:{igFollow:"Folge mir auf Instagram",requestTitle:"Song anfragen",songLbl:"Titel",artistLbl:"Künstler",nameLbl:"Dein Name (optional)",tipTitle:"Trinkgeld geben",tipSub:"Optional — via PayPal",skipTip:"Überspringen",sendBtn:"🎵 Senden",writeLbl:"Schreiben",shareLbl:"Erlebnis teilen",successTitle:"Danke! Anfrage gesendet",successSub:"Der DJ sieht es jetzt",anotherBtn:"Noch eine senden",nfTitle:"Event nicht gefunden",nfSub:"Code prüfen",clTitle:"Anfragen geschlossen",clSub:"Der DJ nimmt für dieses Event keine Anfragen mehr an"},
-  es:{igFollow:"Sígueme en Instagram",requestTitle:"Pedir una canción",songLbl:"Título",artistLbl:"Artista",nameLbl:"Tu nombre (opcional)",tipTitle:"Dejar propina",tipSub:"Opcional — via PayPal",skipTip:"Omitir",sendBtn:"🎵 Enviar",writeLbl:"Escribir",shareLbl:"Comparte tu experiencia",successTitle:"¡Gracias! Solicitud enviada",successSub:"El DJ la verá ahora",anotherBtn:"Enviar otra",nfTitle:"Evento no encontrado",nfSub:"Comprueba el código",clTitle:"Solicitudes cerradas",clSub:"El DJ ya no acepta solicitudes para este evento"},
-  pt:{igFollow:"Segue-me no Instagram",requestTitle:"Pedir uma música",songLbl:"Título",artistLbl:"Artista",nameLbl:"O teu nome (opcional)",tipTitle:"Deixar gorjeta",tipSub:"Opcional — via PayPal",skipTip:"Saltar",sendBtn:"🎵 Enviar pedido",writeLbl:"Escrever",shareLbl:"Partilha a tua experiência",successTitle:"Obrigado! Pedido enviado",successSub:"O DJ vai ver agora",anotherBtn:"Enviar outro",nfTitle:"Evento não encontrado",nfSub:"Verifica o código",clTitle:"Pedidos fechados",clSub:"O DJ já não aceita pedidos para este evento"},
+  en:{searchPh:"Search song or artist…",djInfo:"About the DJ",igFollow:"Follow me on Instagram",requestTitle:"Request a song",songLbl:"Song title",artistLbl:"Artist",nameLbl:"Your name (optional)",tipTitle:"Leave a tip",tipSub:"Optional — via PayPal",skipTip:"Skip",sendBtn:"🎵 Send request",writeLbl:"Write",shareLbl:"Share your experience",successTitle:"Thank you! Request sent",successSub:"The DJ will see it now",anotherBtn:"Send another",nfTitle:"Event not found",nfSub:"Check the code and try again",clTitle:"Requests closed",clSub:"The DJ is no longer taking requests for this event"},
+  it:{searchPh:"Cerca canzone o artista…",djInfo:"Il DJ della serata",igFollow:"Seguimi su Instagram",requestTitle:"Richiedi un brano",songLbl:"Titolo canzone",artistLbl:"Artista",nameLbl:"Il tuo nome (opzionale)",tipTitle:"Lascia un contributo",tipSub:"Facoltativo — via PayPal",skipTip:"Salta",sendBtn:"🎵 Invia richiesta",writeLbl:"Scrivi",shareLbl:"Condividi la tua serata",successTitle:"Grazie! Richiesta inviata",successSub:"Il DJ la vedrà subito",anotherBtn:"Invia un'altra",nfTitle:"Evento non trovato",nfSub:"Controlla il codice e riprova",clTitle:"Richieste chiuse",clSub:"Il DJ non accetta più richieste per questo evento"},
+  fr:{searchPh:"Chercher un titre ou un artiste…",djInfo:"Ton DJ",igFollow:"Suis-moi sur Instagram",requestTitle:"Demander une chanson",songLbl:"Titre",artistLbl:"Artiste",nameLbl:"Votre nom (optionnel)",tipTitle:"Laisser un pourboire",tipSub:"Optionnel — via PayPal",skipTip:"Passer",sendBtn:"🎵 Envoyer",writeLbl:"Écrire",shareLbl:"Partagez votre soirée",successTitle:"Merci ! Demande envoyée",successSub:"Le DJ va la voir",anotherBtn:"Envoyer une autre",nfTitle:"Événement introuvable",nfSub:"Vérifiez le code",clTitle:"Demandes fermées",clSub:"Le DJ n'accepte plus de demandes pour cet événement"},
+  de:{searchPh:"Song oder Künstler suchen…",djInfo:"Dein DJ",igFollow:"Folge mir auf Instagram",requestTitle:"Song anfragen",songLbl:"Titel",artistLbl:"Künstler",nameLbl:"Dein Name (optional)",tipTitle:"Trinkgeld geben",tipSub:"Optional — via PayPal",skipTip:"Überspringen",sendBtn:"🎵 Senden",writeLbl:"Schreiben",shareLbl:"Erlebnis teilen",successTitle:"Danke! Anfrage gesendet",successSub:"Der DJ sieht es jetzt",anotherBtn:"Noch eine senden",nfTitle:"Event nicht gefunden",nfSub:"Code prüfen",clTitle:"Anfragen geschlossen",clSub:"Der DJ nimmt für dieses Event keine Anfragen mehr an"},
+  es:{searchPh:"Busca canción o artista…",djInfo:"Tu DJ",igFollow:"Sígueme en Instagram",requestTitle:"Pedir una canción",songLbl:"Título",artistLbl:"Artista",nameLbl:"Tu nombre (opcional)",tipTitle:"Dejar propina",tipSub:"Opcional — via PayPal",skipTip:"Omitir",sendBtn:"🎵 Enviar",writeLbl:"Escribir",shareLbl:"Comparte tu experiencia",successTitle:"¡Gracias! Solicitud enviada",successSub:"El DJ la verá ahora",anotherBtn:"Enviar otra",nfTitle:"Evento no encontrado",nfSub:"Comprueba el código",clTitle:"Solicitudes cerradas",clSub:"El DJ ya no acepta solicitudes para este evento"},
+  pt:{searchPh:"Pesquisa música ou artista…",djInfo:"O teu DJ",igFollow:"Segue-me no Instagram",requestTitle:"Pedir uma música",songLbl:"Título",artistLbl:"Artista",nameLbl:"O teu nome (opcional)",tipTitle:"Deixar gorjeta",tipSub:"Opcional — via PayPal",skipTip:"Saltar",sendBtn:"🎵 Enviar pedido",writeLbl:"Escrever",shareLbl:"Partilha a tua experiência",successTitle:"Obrigado! Pedido enviado",successSub:"O DJ vai ver agora",anotherBtn:"Enviar outro",nfTitle:"Evento não encontrado",nfSub:"Verifica o código",clTitle:"Pedidos fechados",clSub:"O DJ já não aceita pedidos para este evento"},
 };
 
 // Testi degli ospiti e dei risultati di ricerca: sempre escapati; link e immagini solo https
@@ -333,7 +339,9 @@ function applyGuestLang(l){
   s('g-tip-title',t.tipTitle);
   s('g-tip-sub',t.tipSub);
   s('g-skip-tip',t.skipTip);
-  s('g-send-btn',t.sendBtn);
+  ['g-send-btn','g-send-btn2'].forEach(id=>{const b=$(id);if(b){b.setAttribute('aria-label',t.sendBtn.replace(/^\S+\s/,''));b.title=b.getAttribute('aria-label');}});
+  s('g-dj-info-lbl',t.djInfo||'DJ');
+  if($('searchInput'))$('searchInput').placeholder=t.searchPh||'';
   s('g-write-lbl',t.writeLbl);
   s('g-share-lbl',t.shareLbl);
   s('s-title',t.successTitle);
@@ -487,11 +495,13 @@ function selectTrack(idx){
   $('searchInput').value='';
   $('search-clear').style.display='none';
   if(previewAudio){previewAudio.pause();previewAudio=null;}
+  $('g-send-btn')?.classList.add('ready');
 }
 
 function clearSelection(){
   selectedTrack=null;
   const sel=$('selected-song');if(sel)sel.style.display='none';
+  $('g-send-btn')?.classList.remove('ready');
 }
 
 function clearSearch(){
@@ -551,21 +561,18 @@ async function sendRequest(){
     artist=($('songArtist')?.value||'').trim();
   } else {
     // No selection yet — check search input
+    // Invio direttamente dalla casella di ricerca: il testo scritto diventa il titolo
     const si=$('searchInput');
-    if(si&&si.value.trim()){
-      toast('Select a song from the results or switch to manual');
-      return;
-    }
-    title=($('songTitle')?.value||'').trim();
-    artist=($('songArtist')?.value||'').trim();
+    title=(si?.value||'').trim().slice(0,200);
+    artist='';
   }
 
   if(!title){toast('Please enter or select a song');return;}
   if(!DB||!currentEvent){toast('Not connected');return;}
   if(controllaChiusura()) return;
 
-  const btn=$('g-send-btn');
-  if(btn){btn.textContent='Sending...';btn.disabled=true;}
+  const btns=[$('g-send-btn'),$('g-send-btn2')].filter(Boolean);
+  btns.forEach(b=>{b.textContent='…';b.disabled=true;b.classList.remove('ready');});
 
   const customTip=parseFloat($('customTip')?.value||0)||0;
   // Le regole accettano una mancia da 0 a 500 €: fuori da questo intervallo la richiesta verrebbe rifiutata
@@ -585,16 +592,19 @@ async function sendRequest(){
     $('main').style.display='none';
     $('success').style.display='flex';
     showIgFollow();
+    btns.forEach(b=>{b.textContent='➤';b.disabled=false;});
   }catch(e){
     toast('Error: '+e.message);
-    if(btn){btn.textContent=GUEST_T[currentLang||'en']?.sendBtn||'Send request';btn.disabled=false;}
+    btns.forEach(b=>{b.textContent='➤';b.disabled=false;});
   }
 }
 
 function resetForm(){
   $('songTitle').value='';
   $('songArtist').value='';
-  $('guestName').value='';
+  // il nome dell'ospite resta: spesso chi canta manda più richieste
+  if($('searchInput'))$('searchInput').value='';
+  if(typeof clearSelection==='function')clearSelection();
   if($('customTip'))$('customTip').value='';
   selectedTip=0;
   $('success').style.display='none';
