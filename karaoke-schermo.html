@@ -35,7 +35,7 @@ body.playing .copy,body.paused .copy{display:none}
 #next .lbl{font-size:1.3vw;letter-spacing:.3em;text-transform:uppercase;color:#ec4899}
 #next .who{font-size:3.6vw;font-weight:800;margin-top:.8vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #next .song{font-size:2vw;color:var(--tx2);margin-top:.4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.idle-qr{display:flex;flex-direction:column;align-items:center;gap:2.4vh}
+.idle-qr{display:flex;flex-direction:column;align-items:center;gap:2.4vh;position:relative;z-index:5}
 .idle-qr .qr{background:#fff;padding:1.4vw;border-radius:1.6vw;line-height:0;box-shadow:0 0 6vw rgba(168,85,247,.35)}
 .idle-qr .qr img,.idle-qr .qr canvas{width:22vw!important;height:22vw!important}
 .idle-qr .cap{font-size:1.9vw;font-weight:700;text-align:center;max-width:26vw;min-height:2.6em}
@@ -67,14 +67,52 @@ body.idle #singer{opacity:0}
 #off h1{background:none;color:var(--tx2)}
 #fs-btn{position:fixed;z-index:30;right:1.2vw;top:1.2vw;padding:.8vh 1vw;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.6);color:#fff;font:600 13px inherit;font-family:inherit;cursor:pointer;display:none}
 body.mouse #fs-btn{display:block}
+
+/* ── Tema "Natale horror" (scelto dalla regia) ── */
+body.th-xh{--grad:linear-gradient(180deg,#ff3b3b 0%,#d10000 55%,#5c0000 100%)}
+body.th-xh #idle{background:radial-gradient(900px 600px at 20% 15%,rgba(160,0,0,.38),transparent 60%),radial-gradient(900px 700px at 85% 95%,rgba(20,90,40,.22),transparent 60%),#070203}
+body.th-xh .kicker{color:#ff9a9a;letter-spacing:.45em}
+body.th-xh .big,body.th-xh .event{font-family:'Creepster','Impact','Arial Black',sans-serif;font-weight:400;letter-spacing:.02em}
+body.th-xh .big{font-size:10vw;filter:drop-shadow(0 0 1.2vw rgba(255,0,0,.55)) drop-shadow(0 .4vw 0 #2a0000)}
+body.th-xh .event{background:linear-gradient(90deg,#fff 0%,#ffd7d7 30%,#ff2a2a 60%,#fff 100%);-webkit-background-clip:text;background-clip:text;font-size:5.4vw;
+  filter:drop-shadow(0 0 1vw rgba(255,0,0,.9)) drop-shadow(0 0 3vw rgba(255,0,0,.5))}
+body.th-xh #next{border-left-color:#ff2a2a;background:rgba(40,0,0,.45)}
+body.th-xh #next .lbl{color:#ff5a5a}
+body.th-xh .idle-qr .qr{box-shadow:0 0 5vw rgba(255,0,0,.45),0 0 0 .5vw #3a0000}
+body.th-xh #qr-box{border-color:rgba(255,40,40,.45);background:rgba(20,0,0,.8)}
+body.th-xh #singer{border-color:rgba(255,40,40,.5);background:rgba(25,0,0,.85)}
+body.th-xh #singer span{color:#ff3b3b}
+/* luci di Natale che tremolano */
+#lights{position:fixed;left:0;right:0;top:0;height:7vh;z-index:3;display:none;pointer-events:none}
+body.th-xh #lights{display:block}
+body.th-xh.playing #lights,body.th-xh.paused #lights{display:none}
+#lights svg{width:100%;height:100%}
+.bulb{animation:flick 3.2s infinite}
+.bulb:nth-child(3n){animation-duration:2.1s;animation-delay:.4s}
+.bulb:nth-child(4n){animation-duration:5.3s;animation-delay:1.1s}
+.bulb:nth-child(7n){animation:dead 6s infinite}
+@keyframes flick{0%,100%{opacity:1}45%{opacity:.85}50%{opacity:.25}53%{opacity:1}80%{opacity:.9}}
+@keyframes dead{0%,60%{opacity:1}62%{opacity:.1}64%{opacity:.9}66%,90%{opacity:.08}100%{opacity:1}}
+/* neve e nebbia */
+#fx{position:fixed;inset:0;z-index:2;pointer-events:none;display:none}
+body.th-xh #fx{display:block}
+body.th-xh.playing #fx,body.th-xh.paused #fx{display:none}
+#fog{position:fixed;left:-10%;right:-10%;bottom:-4vh;height:28vh;z-index:2;pointer-events:none;display:none;
+  background:radial-gradient(60% 100% at 30% 100%,rgba(200,200,210,.16),transparent 70%),radial-gradient(50% 90% at 75% 100%,rgba(200,180,180,.12),transparent 70%);animation:fog 18s ease-in-out infinite alternate}
+body.th-xh #fog{display:block}
+body.th-xh.playing #fog,body.th-xh.paused #fog{display:none}
+@keyframes fog{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
 </style>
 </head>
 <body>
+<div id="lights"></div>
+<canvas id="fx"></canvas>
+<div id="fog"></div>
 <div id="player-wrap"><div id="player"></div></div>
 
 <div id="idle">
   <div class="idle-text">
-    <div class="kicker">SpinRequest</div>
+    <div class="kicker" id="kicker">SpinRequest</div>
     <div class="big">KARAOKE</div>
     <div class="event" id="ev-name"></div>
     <div id="next"><div class="lbl" id="next-lbl">Prossimo sul palco</div><div class="who" id="next-who"></div><div class="song" id="next-song"></div></div>
@@ -104,7 +142,7 @@ const CAP = {
 const NEXT = { it: 'Prossimo sul palco', en: 'Next on stage', fr: 'Prochain sur scène', de: 'Als Nächstes', es: 'Próximo en el escenario', pt: 'A seguir no palco' };
 const ROTATE = ['it', 'en', 'fr', 'de', 'es'];
 
-const cfg = { lang: 'auto', qrPos: 'br', qrShow: true, guestUrl: '', code: '', eventName: '' };
+const cfg = { lang: 'auto', qrPos: 'br', qrShow: true, guestUrl: '', code: '', eventName: '', theme: 'standard' };
 let rotIdx = 0, player = null, playerReady = false, pending = null, current = null, singerTimer = null, lastQr = '';
 
 // ── QR ──
@@ -128,8 +166,52 @@ function drawCaptions() {
 }
 setInterval(() => { if (cfg.lang === 'auto') { rotIdx++; drawCaptions(); } }, 5000);
 
+// ── Temi ──
+let fontLoaded = false, fxRaf = 0;
+function applyTheme(th) {
+  document.body.classList.toggle('th-xh', th === 'xmas-horror');
+  if (th === 'xmas-horror') {
+    if (!fontLoaded) { fontLoaded = true; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Creepster&display=swap'; document.head.appendChild(l); }
+    $('kicker').textContent = 'SpinRequest · Xmas Horror Night';
+    drawLights(); startFx();
+  } else { $('kicker').textContent = 'SpinRequest'; stopFx(); }
+}
+function drawLights() {
+  const cols = ['#ff2020', '#18c04a', '#ffd23a', '#ff2020', '#3a7bff', '#ff2020'];
+  const n = 22; let bulbs = '';
+  for (let i = 0; i < n; i++) {
+    const x = (i + 0.5) * (1000 / n), y = 26 + 18 * Math.sin((i / (n - 1)) * Math.PI * 4) ** 2;
+    const c = cols[i % cols.length];
+    bulbs += `<g class="bulb"><rect x="${x - 3}" y="${y - 6}" width="6" height="6" fill="#222"/><ellipse cx="${x}" cy="${y + 8}" rx="7" ry="11" fill="${c}"/><ellipse cx="${x}" cy="${y + 8}" rx="16" ry="20" fill="${c}" opacity=".25"/></g>`;
+  }
+  let path = 'M0 20'; for (let i = 0; i <= 40; i++) { const x = i * 25; path += ` L${x} ${22 + 18 * Math.sin((x / 1000) * Math.PI * 4) ** 2}`; }
+  $('lights').innerHTML = `<svg viewBox="0 0 1000 70" preserveAspectRatio="none"><path d="${path}" stroke="#151515" stroke-width="3" fill="none"/>${bulbs}</svg>`;
+}
+function startFx() {
+  const cv = $('fx'), ctx = cv.getContext('2d');
+  const flakes = [];
+  function size() { cv.width = innerWidth; cv.height = innerHeight; }
+  size(); addEventListener('resize', size);
+  for (let i = 0; i < 140; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.6, v: .0006 + Math.random() * .0014, w: Math.random() * 6.28, red: Math.random() < .08 });
+  cancelAnimationFrame(fxRaf);
+  (function tick() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    for (const f of flakes) {
+      f.y += f.v; f.w += .01; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+      const x = (f.x + Math.sin(f.w) * .01) * cv.width, y = f.y * cv.height;
+      ctx.beginPath();
+      if (f.red) { ctx.fillStyle = 'rgba(200,0,0,.75)'; ctx.ellipse(x, y, f.r * .9, f.r * 1.8, 0, 0, 6.28); }
+      else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.arc(x, y, f.r, 0, 6.28); }
+      ctx.fill();
+    }
+    fxRaf = requestAnimationFrame(tick);
+  })();
+}
+function stopFx() { cancelAnimationFrame(fxRaf); const cv = $('fx'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); }
+
 function applyConfig(c) {
   Object.assign(cfg, c);
+  applyTheme(cfg.theme || 'standard');
   $('ev-name').textContent = cfg.eventName || '';
   $('qr-box').className = cfg.qrPos || 'br';
   document.body.classList.toggle('qr-hidden', !cfg.qrShow);

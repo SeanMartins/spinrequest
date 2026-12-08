@@ -179,6 +179,12 @@ await regia.selectOption('#c-lang', 'de');
 await regia.selectOption('#c-pos', 'tl');
 await screen.waitForFunction(() => document.getElementById('qr-box').className === 'tl');
 ok('schermo: testo QR in tedesco', (await screen.textContent('#cap-small')) === 'Scannen und Song wünschen');
+await regia.selectOption('#c-theme', 'xmas-horror');
+await screen.waitForFunction(() => document.body.classList.contains('th-xh'));
+ok('schermo: tema Natale horror attivo', (await screen.textContent('#kicker')).includes('Xmas Horror') && (await screen.$$('#lights .bulb')).length === 22);
+if (process.env.SHOT) { await screen.evaluate(() => document.body.classList.replace('playing', 'idle')); await screen.waitForTimeout(800); await screen.screenshot({ path: process.env.SHOT + '/schermo-natale-horror.png' }); await screen.evaluate(() => document.body.classList.replace('idle', 'playing')); }
+await regia.selectOption('#c-theme', 'standard');
+await screen.waitForFunction(() => !document.body.classList.contains('th-xh'));
 ok('schermo: QR con lingua', (await screen.$eval('#qr-small', (e) => e.dataset.qr)).endsWith('&k=1&lang=de'));
 
 // Fine del brano → Giulia diventa verde

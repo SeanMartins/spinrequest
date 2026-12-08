@@ -217,6 +217,10 @@ kbd{font:11px ui-monospace,monospace;padding:1px 5px;border-radius:4px;border:1p
               <option value="tr">In alto a destra</option><option value="tl">In alto a sinistra</option>
             </select></label>
         </div>
+        <label class="field"><span>Tema grafico dello schermo</span>
+          <select class="sel" id="c-theme" style="max-width:none;width:100%">
+            <option value="standard">Standard SpinRequest</option><option value="xmas-horror">🎄💀 Natale horror</option>
+          </select></label>
         <label class="chk"><input type="checkbox" id="c-qr" checked> Mostra il QR anche durante la canzone</label>
         <div class="hint">Pubblicità YouTube: sul PC della regia installa <b>uBlock Origin Lite</b> di Raymond Hill, versione ufficiale per <a href="https://chromewebstore.google.com/detail/ublock-origin-lite/ddkjiahejlhfcafbddmgiahcphecmpfh" target="_blank" rel="noopener" style="color:var(--ac)">Chrome ↗</a> o <a href="https://microsoftedge.microsoft.com/addons/detail/ublock-origin-lite/cimighlppcgcoapaliogpjjdehbnofhn" target="_blank" rel="noopener" style="color:var(--ac)">Edge ↗</a>. Vale anche per la finestra dello schermo; l'app per Windows la propone da sola all'installazione.</div>
         <div class="hint">Tasti: <kbd>Spazio</kbd> play/pausa · <kbd>N</kbd> prossima · <kbd>S</kbd> stop · <kbd>F</kbd> fatta. La finestra schermo va trascinata sul 2° monitor: doppio clic per lo schermo intero.</div>
@@ -269,7 +273,7 @@ let lastState = null;
 let apiDisabled = '';      // 'no-key' | 'quotaExceeded' → niente più ricerche automatiche
 const prefetching = new Set();
 let powered = true;
-const cfg = Object.assign({ lang: 'auto', qrPos: 'br', qrShow: true }, store.get('sr_karaoke_cfg', {}));
+const cfg = Object.assign({ lang: 'auto', qrPos: 'br', qrShow: true, theme: 'standard' }, store.get('sr_karaoke_cfg', {}));
 
 // ── Canale con la finestra schermo ──
 const ch = new BroadcastChannel('sr-karaoke');
@@ -340,7 +344,7 @@ let linkSession = null, linkTimer = null;
 function boot() {
   firebase.initializeApp(FIREBASE_CONFIG);
   AUTH = firebase.auth(); DB = firebase.firestore();
-  $('c-lang').value = cfg.lang; $('c-pos').value = cfg.qrPos; $('c-qr').checked = cfg.qrShow;
+  $('c-lang').value = cfg.lang; $('c-pos').value = cfg.qrPos; $('c-qr').checked = cfg.qrShow; $('c-theme').value = cfg.theme || 'standard';
   $('hide-done').checked = store.get('sr_karaoke_hide', false);
   if (LINK_TOKEN) return bootLink();
   AUTH.onAuthStateChanged((u) => {
@@ -661,6 +665,7 @@ $('hide-done').addEventListener('change', () => { store.set('sr_karaoke_hide', $
 $('c-lang').addEventListener('change', () => { cfg.lang = $('c-lang').value; pushConfig(); });
 $('c-pos').addEventListener('change', () => { cfg.qrPos = $('c-pos').value; pushConfig(); });
 $('c-qr').addEventListener('change', () => { cfg.qrShow = $('c-qr').checked; pushConfig(); });
+$('c-theme').addEventListener('change', () => { cfg.theme = $('c-theme').value; pushConfig(); });
 
 function powerOff() {
   powered = false; send({ t: 'off' });
