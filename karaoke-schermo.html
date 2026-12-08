@@ -35,8 +35,9 @@ body.playing .copy,body.paused .copy{display:none}
 #next.swap{animation:swapIn .6s ease}
 @keyframes swapIn{from{opacity:0;transform:translateY(1.5vh)}to{opacity:1;transform:none}}
 #next .lbl{font-size:1.3vw;letter-spacing:.3em;text-transform:uppercase;color:#ec4899}
-#next .who{font-size:3.6vw;font-weight:800;margin-top:.8vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#next .song{font-size:2vw;color:var(--tx2);margin-top:.4vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#next .who{font-size:2.9vw;font-weight:800;margin-top:.8vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#next .song{font-size:2.7vw;font-weight:700;color:#fff;margin-top:.5vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#next .song::before{content:'🎵 ';font-size:.85em}
 .idle-qr{display:flex;flex-direction:column;align-items:center;gap:2.4vh;position:relative;z-index:5}
 .idle-qr .qr{background:#fff;padding:1.4vw;border-radius:1.6vw;line-height:0;box-shadow:0 0 6vw rgba(168,85,247,.35)}
 .idle-qr .qr img,.idle-qr .qr canvas{width:22vw!important;height:22vw!important}
