@@ -35,6 +35,14 @@ if (args.includes('--init')) {
   process.exit(0);
 }
 
+// Rigenera la chiave pubblica dalla privata (se licenza-pubblica.pem è andata persa)
+if (args.includes('--pubblica')) {
+  if (!fs.existsSync(FILE_PRIV)) { console.error('Manca la chiave privata in ' + FILE_PRIV); process.exit(1); }
+  fs.writeFileSync(FILE_PUB, crypto.createPublicKey(fs.readFileSync(FILE_PRIV, 'utf8')).export({ type: 'spki', format: 'pem' }));
+  console.log('Chiave pubblica rigenerata: ' + FILE_PUB);
+  process.exit(0);
+}
+
 const cliente = (arg('cliente') || '').trim();
 if (!cliente) { console.error('Indica il cliente: --cliente "Nome"'); process.exit(1); }
 if (!fs.existsSync(FILE_PRIV)) { console.error('Manca la chiave privata: esegui prima  npm run licenza -- --init'); process.exit(1); }
