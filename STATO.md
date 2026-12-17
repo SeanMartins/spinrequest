@@ -29,6 +29,10 @@ Online: main = karaoke completo (8/12/2026) · regole Firestore pubblicate 8/12 
    controllati online dall'app (3 giorni offline). Rifare l'installer dopo questa modifica e provare con 2 monitor.
 3. Temi anche sulla pagina ospiti (opzionale).
 
+## Pronto, NON pubblicato (17/12)
+- coda.html: elenco richieste al DJ senza login, sola lettura. Link fisso (serata live) oppure ?e=CODICE.
+  Non tocca regole né altre pagine. Prove: python3 tests/coda/coda_test.py 12/12 (Firestore finto; da provare dal vivo).
+
 ## Problemi aperti
 - Anteprime Vercel senza YT_API_KEY (solo Production): rispuntare Preview se servono.
 - Bio profilo DJ: "International Dj base in FLorence" da correggere nell'app.

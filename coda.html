@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070714">
+<title>SpinRequest — Richieste al DJ</title>
+<link rel="icon" href="icon-192.png">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg1:#0e0e2a;--bg2:#161630;--ac2:#7eb3ff;--gn:#00e5a0;--rd:#ff4d6d;--am:#ffb347;--b:rgba(255,255,255,.1);--tx:rgba(255,255,255,.95);--tx2:rgba(255,255,255,.65)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#070714}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:var(--tx);background:linear-gradient(160deg,#070714 0%,#1a0a2e 50%,#0a1a2e 100%) fixed;touch-action:manipulation}
+header{position:sticky;top:0;z-index:2;background:#0b0b1f;border-bottom:1px solid var(--b);padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px}
+.in{width:100%;max-width:900px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:clamp(18px,3vw,26px);line-height:1.2;overflow-wrap:anywhere;min-width:0}
+#stato{flex-shrink:0;font-size:13px;font-weight:600;padding:5px 11px;border-radius:20px;border:1px solid currentColor;color:var(--tx2)}
+#stato.ok{color:var(--gn)}#stato.ko{color:var(--am)}
+#conti{margin-top:6px;font-size:15px;color:var(--tx2);font-variant-numeric:tabular-nums}
+main{flex:1;padding:16px}
+h2{font-size:15px;margin:22px 0 10px;color:var(--tx2)}
+ul{list-style:none;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:14px;padding:12px;background:var(--bg1);border:1px solid var(--b);border-radius:12px}
+li.nuova{border-color:var(--gn);background:#0d2a33}
+.fatte li{opacity:.6}
+.th{width:54px;height:54px;flex-shrink:0;border-radius:8px;background:var(--bg2);display:grid;place-items:center;font-size:22px;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover}
+.t{flex:1;min-width:0;overflow-wrap:anywhere}
+.t b{display:block;font-size:18px;line-height:1.25}
+.t span{display:block;font-size:15px;color:var(--tx2);margin-top:2px}
+.t .da{color:var(--ac2)}
+.dx{flex-shrink:0;text-align:right;font-size:14px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.dx i{display:block;font-style:normal;color:var(--am);font-weight:600;margin-top:4px}
+#msg{text-align:center;padding:16vh 12px;font-size:18px;line-height:1.5;color:var(--tx2)}
+footer{text-align:center;font-size:12px;color:var(--tx2);padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <div class="top"><h1 id="nome">Richieste al DJ</h1><div id="stato" role="status">Collegamento…</div></div>
+  <div id="conti" hidden></div>
+</div></header>
+<main><div class="in">
+  <div id="msg">Carico le richieste…</div>
+  <section id="s-coda" hidden><h2>Da suonare</h2><ul id="coda"></ul></section>
+  <section id="s-fatte" class="fatte" hidden><h2>Già suonate</h2><ul id="fatte"></ul></section>
+</div></main>
+<footer>SpinRequest · v2026.12.17a · © DjSeanMartins</footer>
+<script>
+// Coda delle richieste al DJ, in SOLA LETTURA e senza login.
+//   coda.html            → serata live di DjSeanMartins (il link resta uguale per ogni serata)
+//   coda.html?e=CODICE   → solo la serata con quel codice, anche se è chiusa
+// Nessuna scrittura: per segnare o eliminare una richiesta serve l'app con il login.
+const FIREBASE_CONFIG={apiKey:"AIzaSyC2pfiikTAuxdwux63ZG_HnfEwrnj6auJw",authDomain:"spinrequest-c0aa1.firebaseapp.com",projectId:"spinrequest-c0aa1",storageBucket:"spinrequest-c0aa1.firebasestorage.app",messagingSenderId:"511829854416",appId:"1:511829854416:web:91e0ddba6790d5352d36d5"};
+const DJ_UID='mkLIvGmW6NZ2QZHHj0vIhDtddYk1';
+const $=id=>document.getElementById(id);
+let DB=null, evento=null, stopReq=null, eventi=[], richieste=null, daCache=true;
+let viste=null; const nuove=new Set();
+const codice=(new URLSearchParams(location.search).get('e')||'').trim().toUpperCase();
+
+function data(v){
+  if(!v) return null;
+  if(typeof v.toDate==='function') return v.toDate();
+  const d=new Date(v); return isNaN(d)?null:d;
+}
+// Stessa regola di guest.html: aperta finché è attiva e fino a "closesAt" (06:00 del giorno dopo)
+function chiusa(ev){
+  if(!ev.active||ev.archived) return true;
+  let c=data(ev.closesAt);
+  if(!c){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(ev.date||''); if(m) c=new Date(+m[1],+m[2]-1,+m[3]+1,6);}
+  return !!c&&Date.now()>=c.getTime();
+}
+function messaggio(t){ $('msg').textContent=t; $('msg').hidden=!t; }
+function stato(){
+  const s=$('stato'), giu=!navigator.onLine||daCache;
+  s.className=giu?'ko':(evento&&!chiusa(evento)?'ok':'');
+  s.textContent=giu?'Non collegato':!evento?'In attesa':chiusa(evento)?'Serata chiusa':'In diretta';
+}
+function errore(e){
+  console.error(e); daCache=true; stato();
+  if(!richieste) messaggio('Non riesco a leggere le richieste. Controlla la connessione e ricarica la pagina.');
+}
+function scegli(){
+  const per=(a,b)=>(b.active?1:0)-(a.active?1:0)||String(b.createdAt||'').localeCompare(String(a.createdAt||''));
+  const ev=(codice?eventi:eventi.filter(e=>!chiusa(e))).slice().sort(per)[0]||null;
+  if((ev&&ev.id)!==(evento&&evento.id)){
+    if(stopReq){stopReq();stopReq=null;}
+    richieste=null; viste=null; nuove.clear();
+    evento=ev;
+    if(ev){
+      messaggio('Carico le richieste…');
+      stopReq=DB.collection('events').doc(ev.id).collection('requests').orderBy('createdAt','desc')
+        .onSnapshot({includeMetadataChanges:true},s=>{
+          daCache=s.metadata.fromCache;
+          if(daCache&&!richieste){stato();return;}
+          // Le richieste karaoke restano nella loro regia, come nell'app DJ
+          richieste=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.kind!=='karaoke');
+          if(viste) richieste.forEach(r=>{ if(!viste.has(r.id)){ nuove.add(r.id); setTimeout(()=>{nuove.delete(r.id);disegna();},20000); } });
+          viste=new Set(richieste.map(r=>r.id));
+          disegna();
+        },errore);
+    }
+  } else if(ev) evento=ev;
+  disegna();
+}
+function riga(r){
+  const li=document.createElement('li'); if(nuove.has(r.id)&&!r.played) li.className='nuova';
+  const add=(p,tag,txt,c)=>{const e=document.createElement(tag); if(txt!=null)e.textContent=txt; if(c)e.className=c; p.appendChild(e); return e;};
+  const th=add(li,'div','🎵','th');
+  if(/^https:\/\//i.test(r.thumb||'')){
+    const im=document.createElement('img'); im.alt=''; im.referrerPolicy='no-referrer';
+    im.onerror=()=>{th.textContent='🎵';}; im.src=r.thumb; th.textContent=''; th.appendChild(im);
+  }
+  const t=add(li,'div',null,'t');
+  add(t,'b',r.title||'Senza titolo');
+  if(r.artist) add(t,'span',r.artist);
+  if(r.guestName) add(t,'span','da '+r.guestName,'da');
+  const dx=add(li,'div',null,'dx'), d=data(r.createdAt);
+  if(d) add(dx,'div',d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}));
+  if(r.tip) add(dx,'i','€'+r.tip);
+  return li;
+}
+function disegna(){
+  stato();
+  $('nome').textContent=evento?(evento.name||'Serata'):'Richieste al DJ';
+  const r=richieste||[], q=r.filter(x=>!x.played), f=r.filter(x=>x.played);
+  $('coda').replaceChildren(...q.map(riga)); $('fatte').replaceChildren(...f.map(riga));
+  $('s-coda').hidden=!q.length; $('s-fatte').hidden=!f.length;
+  $('conti').hidden=!richieste;
+  $('conti').textContent=`${q.length} da suonare · ${f.length} già ${f.length===1?'suonata':'suonate'}`;
+  if(!evento) messaggio(codice?'Nessuna serata con il codice '+codice+'.':'Nessuna serata live. Appena ne apri una dall’app, le richieste compaiono qui.');
+  else if(richieste) messaggio(r.length?'':'Ancora nessuna richiesta. Le nuove compaiono qui da sole.');
+}
+try{
+  firebase.initializeApp(FIREBASE_CONFIG);
+  DB=firebase.firestore();
+  const ev=DB.collection('events');
+  const q=codice?ev.where('code','==',codice):ev.where('djUid','==',DJ_UID).where('active','==',true);
+  q.onSnapshot({includeMetadataChanges:true},s=>{
+    if(s.metadata.fromCache&&!evento){ stato(); return; }
+    daCache=s.metadata.fromCache;
+    eventi=s.docs.map(d=>({id:d.id,...d.data()})); scegli();
+  },errore);
+  setInterval(()=>{ if(eventi.length) scegli(); },60000);   // chiusura delle 06:00
+  addEventListener('online',stato); addEventListener('offline',stato);
+}catch(e){ errore(e); }
+</script>
+</body>
+</html>
