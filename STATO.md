@@ -29,7 +29,7 @@ Online: main = karaoke completo (8/12/2026) · regole Firestore pubblicate 8/12 
    controllati online dall'app (3 giorni offline). Rifare l'installer dopo questa modifica e provare con 2 monitor.
 3. Temi anche sulla pagina ospiti (opzionale).
 
-## Pronto, NON pubblicato (17/12)
+## Pubblicato 18/12: coda DJ senza login
 - coda.html: elenco richieste al DJ senza login, sola lettura. Link fisso (serata live) oppure ?e=CODICE.
   Non tocca regole né altre pagine. Prove: python3 tests/coda/coda_test.py 12/12 (Firestore finto; da provare dal vivo).
 
